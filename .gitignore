@@ -6,6 +6,7 @@
 !CLAUDE.md
 !SKILL.md
 !NOWA_KSIEGA.md
+!ZRODLO_TEKSTU.md
 !data/REVIEW_LOG.md
 
 # The SQLite database is generated from data/*.json (make build).
