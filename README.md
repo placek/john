@@ -74,6 +74,35 @@ Ewangelii (Jan ma w nim numer księgi `500`):
 | `commentaries` | aparat krytyczny NA28, powiązany ze znakami (`marker`) wplecionymi w tekst grecki |
 | `latin_verses` | Wulgata łacińska, werset po wersecie — trzecia kolumna tekstu paralelnego |
 
+### Kody gramatyczne: MorphGNT
+
+Morfologia stoi w zapisie **dziesięcioznakowym MorphGNT** — część mowy (2 znaki)
+plus kod fleksyjny (8 znaków), małymi literami: `v-3iai-s--`, `n-----dsf-`,
+`ra----nsm-`. Ten sam zapis ma baza Mateusza (`../matthew`), więc
+`browser/index.html` i `export_typst.py` są w obu repozytoriach identyczne.
+
+Kody nanosi `tools/morphgnt_import.py` z edycji SBLGNT MorphGNT, parując tokeny
+po znormalizowanej grece (bez akcentów, znaków aparatu, nawiasów i wielkości
+liter). MorphGNT idzie za tekstem SBLGNT, a `db.sqlite` za tekstem krytycznym
+NA, więc pokrycie nie jest pełne: **15 414 z 15 635 słów (98,59%)** dostaje kod
+z tej edycji. Pozostałe 221 tokenów — miejsca, gdzie wydania czytają inaczej
+(Βηθζαθά w J 5,2 wobec Βηθεσδά u SBLGNT, słowa brane przez NA w nawias
+edytorski) — zachowuje kody ze starszej, nieutrzymywanej już edycji MorphGNT
+(CCAT), w której baza powstała. Dlatego skrypt uruchamia się tu
+z `--zachowaj-istniejace`; bez tego przełącznika te 221 tokenów straciłoby
+morfologię.
+
+Przejście na edycję SBLGNT zmieniło 687 kodów (4,46% dopasowanych). Zmiany są
+konwencjonalne, nie merytoryczne: najliczniejsza dotyczy przeczenia
+οὐ / οὐκ / οὐχ, które CCAT znakował jako partykułę (`x---------`), a SBLGNT
+znakuje jako przysłówek (`d---------`); podobnie χωρὶς (bez) i ὀπίσω (za,
+z tyłu) przeszły z przysłówka na przyimek.
+
+**Atrybucja.** MorphGNT: SBLGNT Edition, red. James K. Tauber, wersja 6.12,
+<https://github.com/morphgnt/sblgnt>, DOI 10.5281/zenodo.376200. Analiza
+morfologiczna i lematyzacja na licencji CC-BY-SA 3.0; sam tekst SBLGNT podlega
+odrębnej licencji SBLGNT i w tej bazie nie występuje.
+
 Baza egzegetyczna (`data/egzegeza_jana.sqlite`) pozostaje magazynem **komentarza**
 — analiz, kateny, aparatu autorskiego i odniesień; tekst do prezentacji bierzemy
 z `db.sqlite`. W sekcji „Analiza wers po wersie" przeglądarka wykorzystuje
