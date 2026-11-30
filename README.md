@@ -97,6 +97,37 @@ Wprowadzenie (meta + intro_section), potem perykopy w kolejności
 `prolog → continuation → kana → swiatynia → nikodem → oblubieniec → samarytanka →
 dworzanin → betesda → mowa → chleb → eucharystia → bracia → swieto → woda → adultera → swiatlosc → abraham → niewidomy → pasterz → poswiecenie → lazarz → kajfasz → namaszczenie → wjazd → ziarno → bilans → umycie → zdrada → mieszkania → paraklet → krzew → nienawisc → duch → radosc → modlitwa → pojmanie → pilat → golgota → zmartwychwstanie → epilog`.
 
+## Formatowanie tekstu: tabela `spans`
+
+Warstwa „Biblii czytelniczej" — akapity, dialogi, cytaty ze Starego Testamentu,
+wiersze poezji — leży w `db.sqlite` jako tabela `spans`. Adnotacje są
+**rozpiętościami nad siatką słów** `(book, chapter, verse, position)`, tą samą,
+na której stoją interlinia, `red` i sigla aparatu NA28. Kotwica to trójka
+`(rozdział, werset, pozycja)`, zakresy są domknięte; pozycje w wersecie mogą mieć
+luki, więc porównujemy krotki. Jedna warstwa obsłuży przeglądarkę, Typst i
+przyszły pełny skład greki z ligaturami, numeracją i znakami aparatu.
+
+| `kind` | zakres | znaczenie |
+|---|---|---|
+| `akapit` | punkt | nowy akapit **przed** słowem kotwicy |
+| `strofa` | punkt | przerwa strofy w tekście poetyckim |
+| `wiersz` | zakres | jeden wiersz poezji (hymn Prologu, poetyckie cytaty) |
+| `mowa` | zakres | wypowiedź; `speaker` = mówiący, mowy się zagnieżdżają. Wypowiedzi Jezusa są wyprowadzone z `red` (`note='z red'`) |
+| `cytat` | zakres | cytat ze Starego Testamentu: `ref` (numeracja hebrajska, np. `Ps 69,10`), `relation` = `cytat` albo `aluzja` |
+| `komentarz` | zakres | wtrącenie narratora tłumaczące coś czytelnikowi |
+
+Narzędzie `tools/format_spans.py`: `init` (tabela), `seed-red`, `check`
+(kotwice istnieją w `words`), `lint` (częściowe nakładanie się spanów),
+`tekst 5,1-18` (tekst do czytania przy adnotowaniu) i `show 2,13-17`
+(słowa ze spanami). Jako biblioteka daje `dodaj()` i kotwice podawane tekstem
+słowa: `fs.slowo(2, 17, "ζῆλος")`. `FS_DB=kopia.sqlite` pozwala próbować na kopii.
+W przeglądarce spany rysuje część „Tekst do czytania" (`czescCzytanie`).
+
+**Uwaga o uczciwości.** Granice cytatów ST i przypisanie mówców są pracą
+redakcyjną z pamięci, nie odczytem typografii NA28 — przed publikacją wymagają
+sprawdzenia w wydaniu. Tabela jest w `db.sqlite`, nie w `data/*.json`, więc nie
+odtwarza jej `make build`; zmiany w niej oglądaj jako zmiany binarnego pliku.
+
 ## Warstwy schematu
 
 0. **Wprowadzenie**: `intro_section` (+ klucze `intro_*` w `meta`) — otwiera

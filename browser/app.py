@@ -313,6 +313,21 @@ def api_pericope(pid):
                     (KSIEGA_JANA, head["chapter_start"], head["verse_start"],
                      head["chapter_end"], head["verse_end"]))
 
+    # warstwa formatowania tekstu (tools/format_spans.py): akapity, mowy,
+    # cytaty ST, poezja, wtrącenia narratora — zakresy nad siatką słów.
+    # Starszy db.sqlite bez tabeli `spans` po prostu nie daje formatowania.
+    try:
+        spany = qt("""SELECT id, kind, ch_from, v_from, pos_from, ch_to, v_to, pos_to,
+                             speaker, ref, relation, note
+                      FROM zrodlo.spans
+                      WHERE book = ?
+                        AND (ch_to, v_to) >= (?, ?) AND (ch_from, v_from) <= (?, ?)
+                      ORDER BY ch_from, v_from, pos_from, ch_to DESC, v_to DESC, pos_to DESC""",
+                   (KSIEGA_JANA, head["chapter_start"], head["verse_start"],
+                    head["chapter_end"], head["verse_end"]))
+    except sqlite3.OperationalError:
+        spany = []
+
     # Wulgata — trzecia kolumna tekstu paralelnego
     lacina = qt("""SELECT chapter, verse, text
                    FROM zrodlo.latin_verses
@@ -349,7 +364,7 @@ def api_pericope(pid):
     return {"head": head, "verses": verses, "sections": sections,
             "blocks": blocks, "units": units, "catena": catena,
             "refs": refs, "textual": textual,
-            "lexemes": lexemes, "interlinia": interlinia, "aparat": aparat,
+            "lexemes": lexemes, "interlinia": interlinia, "spans": spany, "aparat": aparat,
             "lacina": lacina, "themes": [t["name"] for t in themes]}
 
 

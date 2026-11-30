@@ -320,6 +320,29 @@
     text-decoration: underline dotted var(--zloto);
     text-underline-offset: 3px;
   }
+
+  /* ---- tekst czytelniczy: formatowanie z warstwy spans ---- */
+  .czytanie { font-size: 1.12rem; line-height: 1.95; max-width: 46rem; }
+  .czytanie p { margin: 0 0 .9rem; }
+  .czytanie .cw { color: var(--greka); }
+  .czytanie .cw.m-jezus { color: var(--czerwien); }
+  .czytanie .cw.m-inny { background: var(--akcent-jasny); box-decoration-break: clone;
+    -webkit-box-decoration-break: clone; }
+  .czytanie .cw.cyt { font-weight: 700; }
+  .czytanie .cw.kom { opacity: .72; font-size: .94em; }
+  .czytanie sup.nrw { font: .68rem/1 Georgia, serif; color: var(--zloto);
+    margin: 0 .2rem 0 .1rem; user-select: none; font-variant-numeric: tabular-nums; }
+  .czytanie sup.nrw.rozdz { font-size: .95rem; font-weight: 700; margin-right: .3rem; }
+  .czytanie sup.ref-cyt { font: .66rem/1 Georgia, serif; color: var(--akcent);
+    margin-left: .15rem; white-space: nowrap; }
+  .czytanie .linia { display: block; padding-left: 1.6rem; text-indent: -1.6rem;
+    margin-left: 1.2rem; line-height: 1.7; }
+  .czytanie .linia + .linia { margin-top: 0; }
+  .czytanie .strofa { display: block; height: .7rem; }
+  .czytanie .legenda-czyt { font: .78rem/1.4 Georgia, serif; color: var(--przygaszony);
+    display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin: 0 0 1rem; }
+  .czytanie .legenda-czyt i { display: inline-block; width: .8rem; height: .8rem;
+    border-radius: 2px; vertical-align: -1px; margin-right: .3rem; }
   .sigla { color: var(--zloto); font-size: .82em; vertical-align: .12em; }
 
   /* okienko szczegółów słowa */
@@ -787,6 +810,78 @@ function czescTekst(d) {
     </section>`;
 }
 
+
+// ---------- 1b. tekst czytelniczy ----------
+// Greka NA28 słowo po słowie (interlinia) + warstwa `spans`: akapity, wiersze
+// poezji, mowy (Jezus czerwono, inni mówcy z tłem), cytaty ST (pogrubione,
+// z odsyłaczem), wtrącenia narratora (przygaszone). Bez spanów — nic nie rysujemy.
+function czescCzytanie(d) {
+  const slowa = d.interlinia || [], spany = d.spans || [];
+  if (!slowa.length || !spany.length) return '';
+  const kl = (c, v, p) => c * 1e7 + v * 1e4 + p;           // porządek kotwic
+  const wg = (rodzaj) => spany.filter(s => s.kind === rodzaj);
+  const poczatki = (rodzaj) => new Set(wg(rodzaj).map(s => kl(s.ch_from, s.v_from, s.pos_from)));
+  const akapity = poczatki('akapit'), strofy = poczatki('strofa');
+  const wiersze = wg('wiersz');
+  const zakresy = wg('mowa').concat(wg('cytat'), wg('komentarz'));
+  const h = d.head, wielerozdz = h.chapter_start !== h.chapter_end;
+
+  let html = '<p>', otwartaLinia = false, ostatniWers = null, ostatniaLinia = false;
+  const koniecLinii = new Set(wiersze.map(s => kl(s.ch_to, s.v_to, s.pos_to)));
+  const poczatekLinii = new Set(wiersze.map(s => kl(s.ch_from, s.v_from, s.pos_from)));
+  const refyPoCytacie = new Map();                          // klucz ostatniego słowa -> ref
+  for (const s of wg('cytat')) refyPoCytacie.set(kl(s.ch_to, s.v_to, s.pos_to), s.ref);
+
+  slowa.forEach((w, i) => {
+    const k = kl(w.chapter, w.verse, w.position);
+    const wersKlucz = w.chapter + ',' + w.verse;
+    if (i && akapity.has(k)) {
+      html += (otwartaLinia ? '</span>' : '') + '</p><p>'; otwartaLinia = false;
+    }
+    if (strofy.has(k)) html += (otwartaLinia ? '</span>' : '') + '<span class="strofa"></span>', otwartaLinia = false;
+    if (poczatekLinii.has(k) && !otwartaLinia) { html += '<span class="linia">'; otwartaLinia = true; }
+    if (wersKlucz !== ostatniWers) {
+      ostatniWers = wersKlucz;
+      const nowyRozdz = w.verse === 1 && wielerozdz;
+      html += `<sup class="nrw${nowyRozdz ? ' rozdz' : ''}">${
+        nowyRozdz ? w.chapter : numerWersetu(h, {chapter: w.chapter, verse_num: w.verse})}</sup>`;
+    }
+    const aktywne = zakresy.filter(s =>
+      k >= kl(s.ch_from, s.v_from, s.pos_from) && k <= kl(s.ch_to, s.v_to, s.pos_to));
+    const kl_ = ['cw'];
+    const mowcy = aktywne.filter(s => s.kind === 'mowa').map(s => s.speaker);
+    if (mowcy.includes('Jezus') && !mowcy.some(m => m !== 'Jezus')) kl_.push('m-jezus');
+    else if (mowcy.length) kl_.push('m-inny');
+    if (aktywne.some(s => s.kind === 'cytat')) kl_.push('cyt');
+    if (aktywne.some(s => s.kind === 'komentarz')) kl_.push('kom');
+    const tytul = [...new Set(mowcy.concat(aktywne.filter(s => s.kind === 'cytat').map(s => s.ref)))]
+      .filter(Boolean).join(' · ');
+    html += `<span class="${kl_.join(' ')}" lang="grc"${tytul ? ` title="${esc(tytul)}"` : ''}>${
+      zSiglami(w.text)}</span>`;
+    const ref = refyPoCytacie.get(k);
+    if (ref) html += `<sup class="ref-cyt">${esc(ref)}</sup>`;
+    if (koniecLinii.has(k) && otwartaLinia) { html += '</span>'; otwartaLinia = false; }
+    else html += ' ';
+  });
+  html += (otwartaLinia ? '</span>' : '') + '</p>';
+
+  const mowyInne = wg('mowa').some(s => s.speaker !== 'Jezus');
+  return `
+    <section class="czesc" id="cz-czytanie">
+      <h2 class="naglowek-czesci">Tekst do czytania
+        <span class="liczba">akapity · mowy · cytaty ze Starego Testamentu</span></h2>
+      <div class="czytanie">
+        <div class="legenda-czyt">
+          <span><i style="background:var(--czerwien)"></i>słowa Jezusa</span>
+          ${mowyInne ? '<span><i style="background:var(--akcent-jasny)"></i>inni mówcy (nazwisko w dymku)</span>' : ''}
+          ${wg('cytat').length ? '<span><b>pogrubienie</b> — cytat ze Starego Testamentu</span>' : ''}
+          ${wg('komentarz').length ? '<span style="opacity:.72">wtrącenie narratora</span>' : ''}
+        </div>
+        ${html}
+      </div>
+    </section>`;
+}
+
 // ---------- 2. komentarz ----------
 function czescKomentarz(d) {
   const struktura = d.sections.find(s => s.title === 'Struktura całości');
@@ -1041,6 +1136,7 @@ async function otworz(id) {
 
   const czesci = [
     ['cz-tekst', 'Tekst', czescTekst(d)],
+    ['cz-czytanie', 'Czytanie', czescCzytanie(d)],
     ['cz-komentarz', 'Komentarz', czescKomentarz(d)],
     ['cz-analiza', 'Analiza', czescAnaliza(d)],
     ['cz-odniesienia', 'Odniesienia', czescOdniesienia(d)],
