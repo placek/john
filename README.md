@@ -337,6 +337,12 @@ do API jako `greek_rgreekl` — lista odcinków `{lig, text}`. Odcinki `lig=fals
 to nawiasy edytorskie NA28, które muszą zostać poza krojem ligaturowym, bo ten
 font mapuje `( )` na przydechy, a `[ ]` na litery.
 
+Strona `czytaj.html` też idzie ligaturami (przełącznik „ligatury" w nagłówku).
+Serwer koduje słowo po słowie (`segmenty_slowa` w `app.py`; wynik jest identyczny
+z kodowaniem całego wersetu — sprawdzone na wszystkich 878 wersetach) i oddaje
+segmenty z prefiksem: `s` znak aparatu (przycisk, zostaje Unicode), `l` grecka
+zakodowana dla RGreekL, `n` nawiasy edytorskie poza krojem ligaturowym.
+
 Silnik i krój **leżą w repozytorium**, bo GitHub Actions buduje stronę i PDF
 z samego checkoutu. Trzymane obok repo, w `../rgreekl`, były dla runnera
 niewidoczne i ligatury cicho znikały: `greek_rgreekl` schodziło do `null`,

@@ -480,18 +480,43 @@ def api_themes():
     return motywy
 
 
+_SIGLA_NA28 = re.compile(r"([°˸⸀-⸟][¹²³]?)")
+
+
+def segmenty_slowa(tekst):
+    """Słowo jako lista segmentów dla strony czytaj.html albo None bez silnika.
+    Każdy segment to napis z prefiksem rodzaju: `s` — znak aparatu NA28 (zostaje
+    Unicode, bo to przycisk), `l` — grecka zakodowana dla RGreekL, `n` — znaki,
+    które muszą zostać poza krojem ligaturowym (nawiasy edytorskie).
+    Kodowanie słowo po słowie daje to samo co kodowanie całego wersetu — sprawdzone
+    na wszystkich 878 wersetach — więc sigla można wydzielić bez utraty ligatur."""
+    if not RGREEKL:
+        return None
+    segmenty = []
+    for kawalek in _SIGLA_NA28.split(tekst):
+        if not kawalek:
+            continue
+        if _SIGLA_NA28.fullmatch(kawalek):
+            segmenty.append("s" + kawalek)
+            continue
+        for o in koduj_rgreekl(kawalek.strip()) or []:
+            if o["text"]:
+                segmenty.append(("l" if o["lig"] else "n") + o["text"])
+    return segmenty
+
+
 def api_czytanie():
     """Cała Ewangelia do czytania ciągłego (strona czytaj.html): na perykopę
     same słowa NA28, spany formatowania i aparat — bez komentarza, więc lekko.
-    Słowa: [rozdz, werset, pozycja, tekst]; spany: [rodzaj, rozdz1, w1, poz1,
+    Słowa: [rozdz, werset, pozycja, tekst, segmenty|None]; spany: [rodzaj, rozdz1, w1, poz1,
     rozdz2, w2, poz2, mówca, ref, relacja]; aparat: [rozdz, werset, znak, tekst]."""
     wynik = []
     for p in api_pericopes():
         d = api_pericope(p["id"])
         wynik.append({
             "id": p["id"], "title": p["title"], "siglum": p["siglum"],
-            "words": [[w["chapter"], w["verse"], w["position"], w["text"]]
-                      for w in d["interlinia"]],
+            "words": [[w["chapter"], w["verse"], w["position"], w["text"],
+                       segmenty_slowa(w["text"])] for w in d["interlinia"]],
             "spans": [[s["kind"], s["ch_from"], s["v_from"], s["pos_from"],
                        s["ch_to"], s["v_to"], s["pos_to"],
                        s["speaker"], s["ref"], s["relation"]] for s in d["spans"]],
