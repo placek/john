@@ -121,7 +121,12 @@ Narzędzie `tools/format_spans.py`: `init` (tabela), `seed-red`, `check`
 `tekst 5,1-18` (tekst do czytania przy adnotowaniu) i `show 2,13-17`
 (słowa ze spanami). Jako biblioteka daje `dodaj()` i kotwice podawane tekstem
 słowa: `fs.slowo(2, 17, "ζῆλος")`. `FS_DB=kopia.sqlite` pozwala próbować na kopii.
-W przeglądarce spany rysuje część „Tekst do czytania" (`czescCzytanie`).
+W przeglądarce spany rysuje część „Tekst do czytania" (`czescCzytanie`), a cała
+Ewangelia jako ciągły tekst z formatowaniem leży na osobnej podstronie
+**`czytaj.html`** (`browser/czytaj.html`, dane z `/api/czytanie` → `api/czytanie.json`):
+przełączniki warstw (Jezus, inni mówcy, cytaty ST, wtrącenia, numeracja, aparat),
+nazwy mówców, wielkość czcionki i klikalne sigla NA28 z notą aparatu. Link „Czytaj"
+jest w nagłówku głównej strony; lokalnie strona działa pod `/czytaj`.
 
 **Uwaga o uczciwości.** Granice cytatów ST i przypisanie mówców są pracą
 redakcyjną z pamięci, nie odczytem typografii NA28 — przed publikacją wymagają
