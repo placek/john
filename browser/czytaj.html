@@ -10,13 +10,21 @@
     src: url('newathu.ttf') format('truetype');
     font-display: swap;
   }
+  /* greka pisana ligaturami — krój RGreekL (rgreek.ttf); jego pudełko wiersza
+     jest prawie dwa razy wyższe niż New Athena, więc interlinię trzymamy na sztywno */
+  @font-face {
+    font-family: 'Rgreekl2';
+    src: url('rgreek.ttf') format('truetype');
+    font-display: swap;
+  }
+  .lig { font-family: 'Rgreekl2', serif; font-feature-settings: "liga" 0; line-height: 1.05; }
   [lang="grc"] { font-family: 'New Athena Unicode', 'GFS Neohellenic', serif; }
 
   /* paleta Solarized — jak w przeglądarce egzegezy */
   :root {
     --tlo: #eee8d5; --papier: #fdf6e3; --tekst: #073642; --przygaszony: #657b83;
     --linia: #ddd6c0; --akcent: #cb4b16; --greka: #268bd2; --zloto: #b58900;
-    --czerwien: #dc322f;
+    --czerwien: #dc322f; --fiolet: #6c71c5;
     --rozmiar: 1.22rem;
   }
   @media (prefers-color-scheme: dark) {
@@ -60,8 +68,7 @@
   .tekst p { margin: 0 0 .9rem; }
   .cw { color: var(--greka); }
   .cw.m-jezus { color: var(--czerwien); }
-  .cw.m-inny { background: color-mix(in srgb, var(--akcent) 17%, transparent);
-    box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .cw.m-inny { color: var(--fiolet); }
   .cw.cyt { font-weight: 700; }
   .cw.kom { opacity: .72; font-size: .94em; }
   sup.nrw { font: .68rem/1 Georgia, serif; color: var(--zloto); margin: 0 .2rem 0 .1rem;
@@ -81,7 +88,7 @@
 
   /* przełączniki warstw */
   body.bez-jezus .cw.m-jezus { color: var(--greka); }
-  body.bez-mowcy .cw.m-inny { background: none; }
+  body.bez-mowcy .cw.m-inny { color: var(--greka); }
   body.bez-cytaty .cw.cyt { font-weight: 400; }
   body.bez-cytaty sup.ref-cyt { display: none; }
   body.bez-komentarz .cw.kom { opacity: 1; font-size: 1em; }
@@ -114,12 +121,13 @@
     <a class="powrot" href="index.html" id="powrot">← egzegeza</a>
     <div class="opcje" role="group" aria-label="Warstwy formatowania">
       <label><input type="checkbox" data-opcja="jezus" checked><i style="background:var(--czerwien)"></i>Jezus</label>
-      <label><input type="checkbox" data-opcja="mowcy" checked><i style="background:color-mix(in srgb, var(--akcent) 17%, transparent)"></i>inni mówcy</label>
+      <label><input type="checkbox" data-opcja="mowcy" checked><i style="background:var(--fiolet)"></i>inni mówcy</label>
       <label><input type="checkbox" data-opcja="cytaty" checked><b>cytaty ST</b></label>
       <label><input type="checkbox" data-opcja="komentarz" checked><span style="opacity:.72">wtrącenia</span></label>
       <label><input type="checkbox" data-opcja="numery" checked>numeracja</label>
       <label><input type="checkbox" data-opcja="sigla" checked>aparat NA28</label>
       <label><input type="checkbox" data-opcja="pokaz-mowcow">nazwy mówców</label>
+      <label id="opcja-lig"><input type="checkbox" data-opcja="ligatury" checked>ligatury</label>
       <span><button type="button" id="mniejsza" aria-label="Mniejsza czcionka">A−</button>
             <button type="button" id="wieksza" aria-label="Większa czcionka">A+</button></span>
     </div>
@@ -148,12 +156,26 @@ const kl = (c, v, p) => c * 1e7 + v * 1e4 + p;            // porządek kotwic
 
 let APARAT = new Map();                                    // "rozdz,werset,znak" -> tekst
 
-function slowoHtml(w, ch, v) {
-  return esc(w).replace(SIGLA, (m, z) => {
-    const baza = z[0];
-    const klucz = `${ch},${v},${PARA[baza] || baza}`;
-    return `<button type="button" class="sig" data-k="${esc(klucz)}" aria-label="Aparat NA28 ${esc(z)}">${z}</button>`;
-  });
+const przyciskSigla = (z, ch, v) => {
+  const baza = z[0];
+  const klucz = `${ch},${v},${PARA[baza] || baza}`;
+  return `<button type="button" class="sig" data-k="${esc(klucz)}" aria-label="Aparat NA28 ${esc(z)}">${esc(z)}</button>`;
+};
+
+// Ligatury: serwer oddaje słowo jako segmenty z prefiksem rodzaju — `s` znak
+// aparatu (przycisk, zostaje Unicode), `l` grecka zakodowana dla RGreekL,
+// `n` nawiasy edytorskie poza krojem ligaturowym. Bez segmentów (brak silnika
+// na serwerze) albo po wyłączeniu opcji rysujemy zwykłą grekę Unicode.
+let LIGATURY = true;
+function slowoHtml(tekst, segmenty, ch, v) {
+  if (LIGATURY && segmenty) {
+    return segmenty.map(g => {
+      const rodzaj = g[0], t = g.slice(1);
+      if (rodzaj === 's') return przyciskSigla(t, ch, v);
+      return rodzaj === 'l' ? `<span class="lig">${esc(t)}</span>` : esc(t);
+    }).join('');
+  }
+  return esc(tekst).replace(SIGLA, (m, z) => przyciskSigla(z, ch, v));
 }
 
 function perykopa(p) {
@@ -171,7 +193,7 @@ function perykopa(p) {
   for (const a of p.aparat) APARAT.set(`${a[0]},${a[1]},${a[2]}`, a[3]);
 
   let html = '<p>', linia = false, ostatniWers = null, ostatniRozdz = null;
-  p.words.forEach(([ch, v, pos, tekst], i) => {
+  p.words.forEach(([ch, v, pos, tekst, segmenty], i) => {
     const k = kl(ch, v, pos);
     if (i && akapity.has(k)) { html += (linia ? '</span>' : '') + '</p><p>'; linia = false; }
     if (strofy.has(k)) { html += (linia ? '</span>' : '') + '<span class="strofa"></span>'; linia = false; }
@@ -194,7 +216,7 @@ function perykopa(p) {
     if (akt.some(s => s.kind === 'komentarz')) c.push('kom');
     const tyt = [...new Set(mowcy.concat(akt.filter(s => s.kind === 'cytat').map(s => s.ref)))]
       .filter(Boolean).join(' · ');
-    html += `<span class="${c.join(' ')}" lang="grc"${tyt ? ` title="${esc(tyt)}"` : ''}>${slowoHtml(tekst, ch, v)}</span>`;
+    html += `<span class="${c.join(' ')}" lang="grc"${tyt ? ` title="${esc(tyt)}"` : ''}>${slowoHtml(tekst, segmenty, ch, v)}</span>`;
     if (refPo.has(k)) html += `<sup class="ref-cyt">${esc(refPo.get(k))}</sup>`;
     if (konLinii.has(k) && linia) { html += '</span>'; linia = false; } else html += ' ';
   });
@@ -205,12 +227,24 @@ function perykopa(p) {
 }
 
 // ---- opcje (zapamiętywane, ale strona działa i bez localStorage) ----
-const OPCJE = ['jezus', 'mowcy', 'cytaty', 'komentarz', 'numery', 'sigla', 'pokaz-mowcow'];
 let zapis = {};
 try { zapis = JSON.parse(localStorage.getItem('czytaj') || '{}'); } catch (e) {}
 const zapamietaj = () => { try { localStorage.setItem('czytaj', JSON.stringify(zapis)); } catch (e) {} };
 
+let DANE = null;
+function rysuj() {
+  const wzglednie = scrollY / Math.max(1, document.documentElement.scrollHeight);
+  APARAT = new Map();
+  $('#tresc').innerHTML = DANE.map(perykopa).join('');
+  if (DANE) scrollTo(0, wzglednie * document.documentElement.scrollHeight);
+}
 function zastosuj(nazwa, wlaczone) {
+  if (nazwa === 'ligatury') {
+    const zmiana = LIGATURY !== wlaczone;
+    LIGATURY = wlaczone;
+    if (zmiana && DANE) rysuj();
+    return;
+  }
   const pokaz = nazwa === 'pokaz-mowcow';
   document.body.classList.toggle(pokaz ? 'pokaz-mowcow' : 'bez-' + nazwa, pokaz ? wlaczone : !wlaczone);
 }
@@ -252,8 +286,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') okno.style.d
   try {
     const r = await fetch(STATYCZNA ? 'api/czytanie.json' : '/api/czytanie');
     if (!r.ok) throw new Error(r.status);
-    const dane = await r.json();
-    $('#tresc').innerHTML = dane.map(perykopa).join('');
+    DANE = await r.json();
+    // bez segmentów (serwer bez RGreekL) przełącznik ligatur nic by nie robił
+    if (!DANE.some(p => p.words.some(w => w[4]))) $('#opcja-lig').style.display = 'none';
+    $('#tresc').innerHTML = DANE.map(perykopa).join('');
     const rozdzialy = [...document.querySelectorAll('.rozdzial')].map(e => e.id.slice(1));
     $('#rozdzialy').innerHTML = rozdzialy.map(n => `<a href="#r${n}" data-r="${n}">${n}</a>`).join('');
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
