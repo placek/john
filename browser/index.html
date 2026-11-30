@@ -28,7 +28,11 @@
     font-family: 'Rgreekl2', serif;
     font-feature-settings: "liga" 0;
     line-height: 1.05;
+    hyphens: none; -webkit-hyphens: none; word-break: keep-all; overflow-wrap: normal;
   }
+  /* Zakodowany tekst RGreekL to zwykłe znaki łacińskie (/ ) ~ - …), w których
+     przeglądarka widzi miejsca łamania wiersza — słowo musi być nierozdzielne. */
+  .gw { white-space: nowrap; hyphens: none; -webkit-hyphens: none; }
 
   /* paleta Solarized (Ethan Schoonover) — akcenty identyczne w obu wariantach */
   :root {
@@ -769,9 +773,17 @@ function numerWersetu(h, v) {
 function grekaLigaturami(v) {
   const odcinki = v.greek_rgreekl;
   if (!odcinki || !odcinki.length) return esc(v.text_greek);
-  return odcinki.map(o => o.lig
-    ? `<span class="lig">${esc(o.text)}</span>`
-    : esc(o.text)).join('');
+  // słowa = ciągi między spacjami, nawet gdy przecinają odcinki (słowo + nawias
+  // edytorski); każde w nierozdzielnym <span class="gw">
+  const slowa = [[]];
+  for (const o of odcinki)
+    o.text.split(' ').forEach((czesc, i) => {
+      if (i) slowa.push([]);
+      if (czesc) slowa[slowa.length - 1].push(o.lig
+        ? `<span class="lig">${esc(czesc)}</span>` : esc(czesc));
+    });
+  return slowa.filter(w => w.length)
+    .map(w => `<span class="gw">${w.join('')}</span>`).join(' ');
 }
 
 function czescTekst(d) {

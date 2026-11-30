@@ -178,14 +178,24 @@ def greka_perykopy(v):
     odcinki = v.get("greek_rgreekl")
     if not odcinki:
         return q(bez_sigli(v["text_greek"]))
-    czesci = []
+    # Zakodowany tekst to znaki łacińskie, więc Typst widzi w nim miejsca łamania
+    # (/ - …) i — przy hyphenate: true — dzieli go polskimi wzorcami. Każde słowo
+    # (ciąg między spacjami, także przez granicę odcinków) idzie w #box, który
+    # jest nierozdzielny.
+    slowa = [[]]
     for o in odcinki:
-        if o["lig"]:
-            czesci.append('#text(font: "%s", top-edge: 0.72em, bottom-edge: -0.28em, %s)'
-                          % (app.RGREEKL_RODZINA, q(o["text"])))
-        else:
-            czesci.append("#" + q(o["text"]))
-    return "[" + "".join(czesci) + "]"
+        for i, czesc in enumerate(o["text"].split(" ")):
+            if i:
+                slowa.append([])
+            if not czesc:
+                continue
+            if o["lig"]:
+                slowa[-1].append(
+                    '#text(font: "%s", top-edge: 0.72em, bottom-edge: -0.28em, '
+                    'hyphenate: false, %s)' % (app.RGREEKL_RODZINA, q(czesc)))
+            else:
+                slowa[-1].append("#" + q(czesc))
+    return "[" + " ".join("#box[" + "".join(w) + "]" for w in slowa if w) + "]"
 
 
 def tekst_paralelny(d):

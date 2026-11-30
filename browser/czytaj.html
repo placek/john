@@ -17,7 +17,11 @@
     src: url('rgreek.ttf') format('truetype');
     font-display: swap;
   }
-  .lig { font-family: 'Rgreekl2', serif; font-feature-settings: "liga" 0; line-height: 1.05; }
+  /* Zakodowany tekst RGreekL to zwykłe znaki łacińskie (/ ) ~ - …), więc przeglądarka
+     widzi w nim miejsca łamania wiersza i dzieli słowa. Słowo jest nierozdzielne. */
+  .lig { font-family: 'Rgreekl2', serif; font-feature-settings: "liga" 0; line-height: 1.05;
+    hyphens: none; -webkit-hyphens: none; word-break: keep-all; overflow-wrap: normal; }
+  .cw { white-space: nowrap; hyphens: none; -webkit-hyphens: none; }
   [lang="grc"] { font-family: 'New Athena Unicode', 'GFS Neohellenic', serif; }
 
   /* paleta Solarized — jak w przeglądarce egzegezy */
