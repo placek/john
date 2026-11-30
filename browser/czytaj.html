@@ -24,7 +24,7 @@
   :root {
     --tlo: #eee8d5; --papier: #fdf6e3; --tekst: #073642; --przygaszony: #657b83;
     --linia: #ddd6c0; --akcent: #cb4b16; --greka: #268bd2; --zloto: #b58900;
-    --czerwien: #dc322f;
+    --czerwien: #dc322f; --fiolet: #6c71c5;
     --rozmiar: 1.22rem;
   }
   @media (prefers-color-scheme: dark) {
@@ -68,8 +68,7 @@
   .tekst p { margin: 0 0 .9rem; }
   .cw { color: var(--greka); }
   .cw.m-jezus { color: var(--czerwien); }
-  .cw.m-inny { background: color-mix(in srgb, var(--akcent) 17%, transparent);
-    box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .cw.m-inny { color: var(--fiolet); }
   .cw.cyt { font-weight: 700; }
   .cw.kom { opacity: .72; font-size: .94em; }
   sup.nrw { font: .68rem/1 Georgia, serif; color: var(--zloto); margin: 0 .2rem 0 .1rem;
@@ -89,7 +88,7 @@
 
   /* przełączniki warstw */
   body.bez-jezus .cw.m-jezus { color: var(--greka); }
-  body.bez-mowcy .cw.m-inny { background: none; }
+  body.bez-mowcy .cw.m-inny { color: var(--greka); }
   body.bez-cytaty .cw.cyt { font-weight: 400; }
   body.bez-cytaty sup.ref-cyt { display: none; }
   body.bez-komentarz .cw.kom { opacity: 1; font-size: 1em; }
@@ -122,7 +121,7 @@
     <a class="powrot" href="index.html" id="powrot">← egzegeza</a>
     <div class="opcje" role="group" aria-label="Warstwy formatowania">
       <label><input type="checkbox" data-opcja="jezus" checked><i style="background:var(--czerwien)"></i>Jezus</label>
-      <label><input type="checkbox" data-opcja="mowcy" checked><i style="background:color-mix(in srgb, var(--akcent) 17%, transparent)"></i>inni mówcy</label>
+      <label><input type="checkbox" data-opcja="mowcy" checked><i style="background:var(--fiolet)"></i>inni mówcy</label>
       <label><input type="checkbox" data-opcja="cytaty" checked><b>cytaty ST</b></label>
       <label><input type="checkbox" data-opcja="komentarz" checked><span style="opacity:.72">wtrącenia</span></label>
       <label><input type="checkbox" data-opcja="numery" checked>numeracja</label>
