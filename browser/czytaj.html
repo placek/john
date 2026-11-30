@@ -65,6 +65,13 @@
   .perykopa > h2 { margin: 2.2rem 0 .9rem; font-size: 1rem; font-weight: 600;
     letter-spacing: .04em; text-transform: uppercase; color: var(--akcent);
     border-bottom: 1px solid var(--linia); padding-bottom: .25rem; }
+  .perykopa > h2 .t-pl { font-size: .85em; letter-spacing: 0; text-transform: none; font-weight: 400; }
+  .perykopa > h2 .t-la + .t-pl { color: var(--przygaszony); }
+  .perykopa > h2 .t-la + .t-pl::before { content: "("; }
+  .perykopa > h2 .t-la + .t-pl::after { content: ")"; }
+  /* sam polski tytuł (łaciński ukryty) — bez nawiasów i bez wyszarzenia */
+  body.bez-tyt-la .perykopa > h2 .t-pl { color: inherit; }
+  body.bez-tyt-la .perykopa > h2 .t-pl::before, body.bez-tyt-la .perykopa > h2 .t-pl::after { content: none; }
   .perykopa > h2 small { margin-left: .6rem; font-size: .75rem; letter-spacing: 0;
     text-transform: none; color: var(--przygaszony); font-weight: 400; }
 
@@ -99,6 +106,8 @@
   body.bez-numery sup.nrw, body.bez-numery .rozdzial { display: none; }
   body.bez-sigla button.sig { display: none; }
   body:not(.pokaz-mowcow) .mowca { display: none; }
+  body.bez-tyt-la .t-la { display: none; }
+  body:not(.pokaz-tyt-pl) .t-pl { display: none; }
 
   #aparat { position: absolute; z-index: 20; max-width: min(24rem, calc(100vw - 1.5rem));
     background: var(--papier); border: 1px solid var(--linia); border-radius: 5px;
@@ -131,6 +140,8 @@
       <label><input type="checkbox" data-opcja="numery" checked>numeracja</label>
       <label><input type="checkbox" data-opcja="sigla" checked>aparat NA28</label>
       <label><input type="checkbox" data-opcja="pokaz-mowcow">nazwy mówców</label>
+      <label><input type="checkbox" data-opcja="tyt-la" checked>tytuły łac.</label>
+      <label><input type="checkbox" data-opcja="pokaz-tyt-pl">tytuły pol.</label>
       <label id="opcja-lig"><input type="checkbox" data-opcja="ligatury" checked>ligatury</label>
       <span><button type="button" id="mniejsza" aria-label="Mniejsza czcionka">A−</button>
             <button type="button" id="wieksza" aria-label="Większa czcionka">A+</button></span>
@@ -182,10 +193,12 @@ function slowoHtml(tekst, segmenty, ch, v) {
   return esc(tekst).replace(SIGLA, (m, z) => przyciskSigla(z, ch, v));
 }
 
-// Tytuł w danych to „Łacina (polskie tłumaczenie)" — tu pokazujemy samą łacinę
+// Tytuł w danych to „Łacina (polskie tłumaczenie)". Oba człony idą do HTML-a,
+// a przełączniki w nagłówku decydują, który jest widoczny (klasy t-la / t-pl).
 function tytulHtml(t) {
-  const m = /^(.*?)\s+\([^()]+\)$/.exec(t || '');
-  return esc(m ? m[1] : t);
+  const m = /^(.*?)\s+\(([^()]+)\)$/.exec(t || '');
+  if (!m) return `<span class="t-la">${esc(t)}</span>`;
+  return `<span class="t-la">${esc(m[1])}</span> <span class="t-pl">${esc(m[2])}</span>`;
 }
 
 function perykopa(p) {
@@ -255,8 +268,9 @@ function zastosuj(nazwa, wlaczone) {
     if (zmiana && DANE) rysuj();
     return;
   }
-  const pokaz = nazwa === 'pokaz-mowcow';
-  document.body.classList.toggle(pokaz ? 'pokaz-mowcow' : 'bez-' + nazwa, pokaz ? wlaczone : !wlaczone);
+  // opcje „pokaz-…" domyślnie wyłączone (klasa gdy zaznaczone), pozostałe domyślnie włączone (klasa bez-… gdy odznaczone)
+  const pokaz = nazwa.startsWith('pokaz-');
+  document.body.classList.toggle(pokaz ? nazwa : 'bez-' + nazwa, pokaz ? wlaczone : !wlaczone);
 }
 document.querySelectorAll('[data-opcja]').forEach(el => {
   const n = el.dataset.opcja;
