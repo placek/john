@@ -65,6 +65,8 @@
   .perykopa > h2 { margin: 2.2rem 0 .9rem; font-size: 1rem; font-weight: 600;
     letter-spacing: .04em; text-transform: uppercase; color: var(--akcent);
     border-bottom: 1px solid var(--linia); padding-bottom: .25rem; }
+  .perykopa > h2 .gl { font-size: .8em; letter-spacing: 0; text-transform: none; font-weight: 400;
+    color: var(--przygaszony); }
   .perykopa > h2 small { margin-left: .6rem; font-size: .75rem; letter-spacing: 0;
     text-transform: none; color: var(--przygaszony); font-weight: 400; }
 
@@ -182,6 +184,12 @@ function slowoHtml(tekst, segmenty, ch, v) {
   return esc(tekst).replace(SIGLA, (m, z) => przyciskSigla(z, ch, v));
 }
 
+// Tytuł to „Łacina (polskie tłumaczenie)" — tłumaczenie wyszarzone, łacina na pierwszym planie
+function tytulHtml(t) {
+  const m = /^(.*?)\s+\(([^()]+)\)$/.exec(t || '');
+  return m ? `${esc(m[1])} <span class="gl">(${esc(m[2])})</span>` : esc(t);
+}
+
 function perykopa(p) {
   const spany = p.spans.map(s => ({kind: s[0], a: kl(s[1], s[2], s[3]), b: kl(s[4], s[5], s[6]),
                                    speaker: s[7], ref: s[8]}));
@@ -226,7 +234,7 @@ function perykopa(p) {
   });
   html += (linia ? '</span>' : '') + '</p>';
   return `<section class="perykopa" id="p${p.id}">
-    <h2>${esc(p.title)}<small>${esc(p.siglum)}</small></h2>
+    <h2>${tytulHtml(p.title)}<small>${esc(p.siglum)}</small></h2>
     <div class="tekst">${html}</div></section>`;
 }
 

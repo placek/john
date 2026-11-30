@@ -56,10 +56,15 @@ Klucze obowiązkowe: `pericope`, `intro`, `blocks`, `sections`, `refs`,
 (wstrzeliwana przed dwie ostatnie sekcje — tak ma Prolog), `citations`,
 `revision_note`.
 
+Tytuł perykopy jest **łaciński, z polskim tłumaczeniem w nawiasie** — tak samo
+jak `motto` (konwencja z CLAUDE.md: każde wyrażenie łacińskie dostaje polski odpowiednik).
+Tytuł służy za klucz w eksporcie Typst, więc nie zmieniaj go po złożeniu PDF bez
+przebudowy.
+
 ```jsonc
 {
  "pericope": {"cs": 2, "vs": 13, "ce": 2, "ve": 22,
-              "title": "Oczyszczenie świątyni",
+              "title": "Purgatio templi (Oczyszczenie świątyni)",
               "motto": "Solvite templum hoc (Zburzcie tę świątynię)",
               "status": "w_opracowaniu", "position": 8},
 
