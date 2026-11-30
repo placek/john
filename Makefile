@@ -8,7 +8,8 @@
 #   make site       # statyczna wersja przeglądarki (site/) — np. GitHub Pages
 #   make typst      # reprezentacja Typst (egzegeza.typ)
 #   make pdf        # złóż PDF (egzegeza.pdf) — wymaga typst
-#   make clean      # usuń wygenerowaną bazę, site/ i eksport Typst
+#   make epub       # złóż ePUB (egzegeza.epub) — wymaga pandoc
+#   make clean      # usuń wygenerowaną bazę, site/, eksport Typst i ePUB
 #
 # Układ repozytorium:
 #   data/     — źródła: schema.sql + *.json (oraz generowana baza)
@@ -22,6 +23,9 @@ TYPST  ?= typst
 DB      = data/egzegeza_jana.sqlite
 TYP     = egzegeza.typ
 PDF     = egzegeza.pdf
+PANDOC ?= pandoc
+EPUB    = egzegeza.epub
+EPUB_MD = egzegeza_jan1.md
 SOURCES = tools/egzegeza_jana_build.py data/schema.sql \
           data/prolog.json data/continuation.json data/kana.json \
           data/swiatynia.json data/nikodem.json data/oblubieniec.json \
@@ -36,7 +40,7 @@ PORT    ?= 8007
 PID     ?= all
 OUT     ?=
 
-.PHONY: all serve build rebuild export site typst pdf clean
+.PHONY: all serve build rebuild export site typst pdf epub clean
 
 ## zbuduj bazę (jeśli brak) i wystaw stronę z backendem
 all: serve
@@ -75,9 +79,21 @@ pdf: $(PDF)
 $(PDF): $(TYP) newathu.ttf rgreek.ttf
 	$(TYPST) compile --font-path . $(TYP) $(PDF)
 
-## usuń wygenerowaną bazę, stronę statyczną i eksport Typst
+## złóż ePUB z eksportu Markdown (wymaga pandoc — patrz shell.nix)
+## rozdział = perykopa (poziom 1); „Nota warsztatowa" wycina tools/epub_filter.lua
+epub: $(EPUB)
+
+$(EPUB): $(DB) $(EXPORT) tools/epub_filter.lua
+	$(PYTHON) $(EXPORT) all $(EPUB_MD)
+	$(PANDOC) $(EPUB_MD) -f markdown -t epub3 -o $(EPUB) \
+	  --lua-filter=tools/epub_filter.lua \
+	  --toc --toc-depth=2 --split-level=1 \
+	  --metadata title="Egzegeza Ewangelii według św. Jana" \
+	  --metadata lang=pl
+
+## usuń wygenerowaną bazę, stronę statyczną, eksport Typst i ePUB
 clean:
-	rm -f $(DB) egzegeza.typ egzegeza.pdf
+	rm -f $(DB) egzegeza.typ egzegeza.pdf $(EPUB)
 	rm -f egzegeza_jan1.md pericope_*.md
 	rm -rf site
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +

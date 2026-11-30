@@ -18,6 +18,9 @@ site/
 egzegeza.typ
 egzegeza.pdf
 
+# ePUB is built by pandoc from the Markdown export (make epub).
+egzegeza.epub
+
 # Python bytecode cache.
 __pycache__/
 
