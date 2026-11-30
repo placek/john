@@ -343,6 +343,14 @@ z kodowaniem całego wersetu — sprawdzone na wszystkich 878 wersetach) i oddaj
 segmenty z prefiksem: `s` znak aparatu (przycisk, zostaje Unicode), `l` grecka
 zakodowana dla RGreekL, `n` nawiasy edytorskie poza krojem ligaturowym.
 
+**Łamanie wierszy.** Zakodowany tekst to zwykłe znaki łacińskie (`/`, `)`, `~`,
+`-`…), więc przeglądarka i Typst widzą w nim miejsca łamania i dzielą słowa
+w środku (na telefonie rozpadało się ok. 3% słów). Dlatego wszędzie, gdzie
+idzie tekst ligaturowy, **słowo jest jednostką nierozdzielną**: w HTML
+`white-space: nowrap` na słowie (`.gw` w głównej aplikacji, `.cw` na `czytaj.html`)
+i `hyphens: none` na `.lig`, a w Typst każde słowo w `#box` z `hyphenate: false`
+(globalnie dokument ma `hyphenate: true` dla polskiego).
+
 Silnik i krój **leżą w repozytorium**, bo GitHub Actions buduje stronę i PDF
 z samego checkoutu. Trzymane obok repo, w `../rgreekl`, były dla runnera
 niewidoczne i ligatury cicho znikały: `greek_rgreekl` schodziło do `null`,
