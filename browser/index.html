@@ -326,7 +326,7 @@
   .czytanie p { margin: 0 0 .9rem; }
   .czytanie .cw { color: var(--greka); }
   .czytanie .cw.m-jezus { color: var(--czerwien); }
-  .czytanie .cw.m-inny { background: var(--akcent-jasny); box-decoration-break: clone;
+  .czytanie .cw.m-inny { background: color-mix(in srgb, var(--akcent) 17%, transparent); box-decoration-break: clone;
     -webkit-box-decoration-break: clone; }
   .czytanie .cw.cyt { font-weight: 700; }
   .czytanie .cw.kom { opacity: .72; font-size: .94em; }
@@ -873,7 +873,7 @@ function czescCzytanie(d) {
       <div class="czytanie">
         <div class="legenda-czyt">
           <span><i style="background:var(--czerwien)"></i>słowa Jezusa</span>
-          ${mowyInne ? '<span><i style="background:var(--akcent-jasny)"></i>inni mówcy (nazwisko w dymku)</span>' : ''}
+          ${mowyInne ? '<span><i style="background:color-mix(in srgb, var(--akcent) 17%, transparent)"></i>inni mówcy (nazwisko w dymku)</span>' : ''}
           ${wg('cytat').length ? '<span><b>pogrubienie</b> — cytat ze Starego Testamentu</span>' : ''}
           ${wg('komentarz').length ? '<span style="opacity:.72">wtrącenie narratora</span>' : ''}
         </div>
