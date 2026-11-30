@@ -480,7 +480,29 @@ def api_themes():
     return motywy
 
 
+def api_czytanie():
+    """Cała Ewangelia do czytania ciągłego (strona czytaj.html): na perykopę
+    same słowa NA28, spany formatowania i aparat — bez komentarza, więc lekko.
+    Słowa: [rozdz, werset, pozycja, tekst]; spany: [rodzaj, rozdz1, w1, poz1,
+    rozdz2, w2, poz2, mówca, ref, relacja]; aparat: [rozdz, werset, znak, tekst]."""
+    wynik = []
+    for p in api_pericopes():
+        d = api_pericope(p["id"])
+        wynik.append({
+            "id": p["id"], "title": p["title"], "siglum": p["siglum"],
+            "words": [[w["chapter"], w["verse"], w["position"], w["text"]]
+                      for w in d["interlinia"]],
+            "spans": [[s["kind"], s["ch_from"], s["v_from"], s["pos_from"],
+                       s["ch_to"], s["v_to"], s["pos_to"],
+                       s["speaker"], s["ref"], s["relation"]] for s in d["spans"]],
+            "aparat": [[a["chapter"], a["verse"], a["marker"], a["text"]]
+                       for a in d["aparat"]],
+        })
+    return wynik
+
+
 ROUTES = {
+    "/api/czytanie":  lambda p: api_czytanie(),
     "/api/intro":     lambda p: api_intro(),
     "/api/pericopes": lambda p: api_pericopes(),
     "/api/pericope":  lambda p: api_pericope(int(p.get("id", ["1"])[0])),
@@ -527,6 +549,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return
         if parsed.path == "/":
             self.path = "/index.html"
+        elif parsed.path == "/czytaj":
+            self.path = "/czytaj.html"
         return super().do_GET()
 
     def log_message(self, fmt, *args):

@@ -95,12 +95,13 @@
   }
   header.gorny input:focus { outline: 2px solid var(--akcent-jasny); border-color: var(--akcent); }
   header.gorny nav { display: flex; gap: .35rem; }
-  header.gorny nav button, .przelacznik {
+  header.gorny nav button, header.gorny nav a.przycisk-nav, .przelacznik {
     border: 1px solid var(--linia-mocna); background: var(--tlo); cursor: pointer;
     padding: .38rem .7rem; border-radius: 3px; font: inherit; font-size: .82rem;
     color: var(--przygaszony);
   }
-  header.gorny nav button:hover, header.gorny nav button.akt {
+  header.gorny nav a.przycisk-nav { text-decoration: none; display: inline-flex; align-items: center; }
+  header.gorny nav button:hover, header.gorny nav button.akt, header.gorny nav a.przycisk-nav:hover {
     background: var(--akcent-jasny); color: var(--akcent); border-color: var(--akcent);
   }
   .menu-boczne { display: none; }
@@ -515,6 +516,7 @@
     <button data-widok="perykopy" class="akt">Perykopy</button>
     <button data-widok="leksykon">Leksykon</button>
     <button data-widok="motywy">Motywy</button>
+    <a class="przycisk-nav" href="czytaj.html" title="Tekst Ewangelii do czytania — z formatowaniem">Czytaj</a>
   </nav>
   <a class="gh-link pdf-link" href="egzegeza.pdf" target="_blank" rel="noopener"
      title="Pełny tekst w PDF" aria-label="Pełny tekst w PDF">
