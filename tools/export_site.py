@@ -93,6 +93,11 @@ def main():
     if pdf.exists():
         shutil.copy(pdf, SITE / "egzegeza.pdf")
 
+    # ePUB (jeśli złożony: make epub) — do pobrania z nagłówka strony
+    epub = ROOT / "egzegeza.epub"
+    if epub.exists():
+        shutil.copy(epub, SITE / "egzegeza.epub")
+
     # kroje greckie używane przez @font-face w index.html: New Athena Unicode
     # z korzenia repo i RGreekL (ligatury w tekście perykopy) z ../rgreekl.
     # RGreekL leży poza repozytorium, więc dla strony statycznej musi tu wejść

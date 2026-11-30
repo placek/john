@@ -4,7 +4,7 @@
 #   Settings → Pages → Build and deployment → Source: "GitHub Actions".
 #
 # Budowanie: python3 (biblioteka standardowa) — baza SQLite z data/*.json,
-# złożenie PDF (typst) i eksport statyczny do site/ (tools/export_site.py).
+# złożenie PDF (typst), ePUB (pandoc) i eksport statyczny do site/ (tools/export_site.py).
 name: GitHub Pages
 
 on:
@@ -27,12 +27,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: typst-community/setup-typst@v5
-      - name: Zbuduj bazę, złóż PDF i stronę statyczną
+      - name: Zainstaluj pandoc
+        run: sudo apt-get update && sudo apt-get install -y pandoc
+      - name: Zbuduj bazę, złóż PDF, ePUB i stronę statyczną
         run: |
-          python3 tools/egzegeza_jana_build.py
+          make build
           python3 tools/export_typst.py
           typst compile --font-path . egzegeza.typ egzegeza.pdf
-          python3 tools/export_site.py
+          make epub
+          make site
       # include-hidden-files: od v4 ta akcja wyklucza z artefaktu pliki
       # zaczynajace sie kropka, a tools/export_site.py zapisuje .nojekyll.
       # Bez tego przelacznika plik wypada po cichu i Pages wlacza Jekylla.

@@ -5,5 +5,6 @@ pkgs.mkShell {
     pkgs.sqlitebrowser
     pkgs.python3
     pkgs.typst        # make pdf → egzegeza.pdf
+    pkgs.pandoc       # make epub → egzegeza.epub
   ];
 }
