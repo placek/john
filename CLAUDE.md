@@ -80,6 +80,10 @@ innych przekładów objętych prawem autorskim. Nie inwestuj w sekcję
 nie widać jej ani w przeglądarce, ani w PDF — wchodzi tylko do eksportu
 Markdown.
 
+**Tytuły perykop** są łacińskie, z polskim tłumaczeniem w nawiasie
+(`Purgatio templi (Oczyszczenie świątyni)`) — tak jak `motto`. Pole `title`
+w `data/*.json` trzyma całość; interfejs wyszarza nawias.
+
 **Typografia.** Polskie cudzysłowy „…". Półpauza w zakresach: `w. 6–8`,
 `J 1,1–14`. Kursywa Markdown dla terminów łacińskich w akapitach.
 

@@ -164,6 +164,9 @@
     font-size: 2.1rem; line-height: 1.2; margin: 0 0 .45rem;
     color: var(--akcent); font-weight: normal; letter-spacing: -.01em;
   }
+  .gloss { color: var(--przygaszony); font-weight: normal; }
+  h1.tytul .gloss { display: block; font-size: .55em; line-height: 1.3; margin-top: .25rem; }
+  .poz .gloss { display: block; font-size: .82em; }
   .motto { font-style: italic; color: var(--przygaszony); margin: 0; font-size: 1.02rem; }
   .wprowadzenie {
     margin: 1.4rem 0 0; padding: 1.1rem 1.3rem;
@@ -561,6 +564,13 @@ let PERYKOPY = [], AKT = null, OBSERWATOR = null;
 
 const esc = s => (s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
+// Tytuł perykopy to „Łacina (polskie tłumaczenie)": tłumaczenie wyszarzamy
+// i spychamy do osobnej linii, żeby tytuł łaciński był na pierwszym planie.
+function tytulHtml(t) {
+  const m = /^(.*?)\s+\(([^()]+)\)$/.exec(t || '');
+  return m ? `${esc(m[1])} <span class="gloss">(${esc(m[2])})</span>` : esc(t);
+}
+
 // Skróty ksiąg Nowego Testamentu — decydują o środkowym panelu linku
 // biblijnego: NA28 (greka NT) dla NT, LXX+ (Septuaginta) dla ST.
 const KSIEGI_NT = new Set(['Mt', 'Mk', 'Łk', 'J', 'Dz', 'Rz', '1 Kor', '2 Kor',
@@ -741,7 +751,7 @@ function rysujListe() {
     return naglowek + `
     <div class="poz ${p.id === AKT ? 'akt' : ''}" data-id="${p.id}" role="button" tabindex="0">
       <span class="licz">${i + 1}</span>
-      <span>${esc(p.title)}</span>
+      <span>${tytulHtml(p.title)}</span>
       <small>${linkBiblii(p.siglum)}</small>
     </div>`;
   }).join('');
@@ -1159,7 +1169,7 @@ async function otworz(id) {
     <article>
       <div class="perykopa-naglowek">
         <div class="siglum">${linkBiblii(siglum)} · <span class="status">${esc(h.status.replace('_', ' '))}</span></div>
-        <h1 class="tytul">${esc(h.title)}</h1>
+        <h1 class="tytul">${tytulHtml(h.title)}</h1>
         ${h.motto ? `<p class="motto">${esc(h.motto)}</p>` : ''}
         ${intro?.body_md ? `<div class="wprowadzenie">${mdRef(intro.body_md)}</div>` : ''}
       </div>

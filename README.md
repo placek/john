@@ -227,51 +227,51 @@ WHERE fts_tresc MATCH 'przebóstwieni' AND entity = 'patristic_comment';
 
 | Siglum | Tytuł | Status |
 |---|---|---|
-| J 1,1–14 | Prolog | ukończona |
-| J 1,15–18 | Dopełnienie Prologu | ukończona |
-| J 1,19–28 | Świadectwo Jana Chrzciciela | ukończona |
-| J 1,29–34 | Baranek Boży | ukończona |
-| J 1,35–42 | Pierwsi uczniowie | ukończona |
-| J 1,43–51 | Powołanie Filipa i Natanaela | ukończona |
-| J 2,1–11 | Wesele w Kanie Galilejskiej | ukończona |
-| J 2,12–25 | Oczyszczenie świątyni | ukończona |
-| J 3,1–21 | Rozmowa z Nikodemem | ukończona |
-| J 3,22–36 | Przyjaciel Oblubieńca | ukończona |
-| J 4,1–42 | Samarytanka | ukończona |
-| J 4,43–54 | Syn dworzanina | ukończona |
-| J 5,1–18 | Uzdrowienie nad Betesdą | ukończona |
-| J 5,19–47 | Mowa o Synu i świadectwach | ukończona |
-| J 6,1–21 | Rozmnożenie chleba i przejście przez morze | ukończona |
-| J 6,22–71 | Mowa eucharystyczna o chlebie życia | ukończona |
-| J 7,1–13 | Niewiara braci i wejście na Święto Namiotów | ukończona |
-| J 7,14–36 | Nauczanie w połowie święta | ukończona |
-| J 7,37–52 | Rzeki wody żywej | ukończona |
-| J 7,53–8,11 | Kobieta cudzołożna | ukończona |
-| J 8,12–30 | Światłość świata | ukończona |
-| J 8,31–59 | Prawda, wolność i Abraham | ukończona |
-| J 9,1–41 | Uzdrowienie niewidomego od urodzenia | ukończona |
-| J 10,1–21 | Dobry Pasterz | ukończona |
-| J 10,22–42 | Święto Poświęcenia — Ja i Ojciec jedno jesteśmy | ukończona |
-| J 11,1–44 | Wskrzeszenie Łazarza | ukończona |
-| J 11,45–57 | Narada Sanhedrynu i proroctwo Kajfasza | ukończona |
-| J 12,1–11 | Namaszczenie w Betanii | ukończona |
-| J 12,12–19 | Wjazd do Jerozolimy | ukończona |
-| J 12,20–36 | Grecy i mowa o ziarnie — godzina uwielbienia | ukończona |
-| J 12,37–50 | Bilans niewiary i ostatnie wołanie | ukończona |
-| J 13,1–20 | Umycie nóg | ukończona |
-| J 13,21–38 | Zapowiedź zdrady i przykazanie nowe | ukończona |
-| J 14,1–14 | Droga, prawda i życie | ukończona |
-| J 14,15–31 | Paraklet i pokój | ukończona |
-| J 15,1–17 | Krzew winny i przyjaciele | ukończona |
-| J 15,18–16,4 | Nienawiść świata i świadectwo Parakleta | ukończona |
-| J 16,5–15 | Dzieło Parakleta | ukończona |
-| J 16,16–33 | Smutek zamieniony w radość | ukończona |
-| J 17,1–26 | Modlitwa arcykapłańska | ukończona |
-| J 18,1–27 | Pojmanie i przesłuchanie przed Annaszem | ukończona |
-| J 18,28–19,16 | Proces przed Piłatem | ukończona |
-| J 19,17–42 | Ukrzyżowanie, śmierć i pogrzeb | ukończona |
-| J 20,1–31 | Zmartwychwstanie: pusty grób i spotkania | ukończona |
-| J 21,1–25 | Epilog: połów, pasterz i świadek | ukończona |
+| J 1,1–14 | Prologus (Prolog) | ukończona |
+| J 1,15–18 | Complementum Prologi (Dopełnienie Prologu) | ukończona |
+| J 1,19–28 | Testimonium Ioannis Baptistae (Świadectwo Jana Chrzciciela) | ukończona |
+| J 1,29–34 | Agnus Dei (Baranek Boży) | ukończona |
+| J 1,35–42 | Primi discipuli (Pierwsi uczniowie) | ukończona |
+| J 1,43–51 | Vocatio Philippi et Nathanaelis (Powołanie Filipa i Natanaela) | ukończona |
+| J 2,1–11 | Nuptiae in Cana Galilaeae (Wesele w Kanie Galilejskiej) | ukończona |
+| J 2,12–25 | Purgatio templi (Oczyszczenie świątyni) | ukończona |
+| J 3,1–21 | Colloquium cum Nicodemo (Rozmowa z Nikodemem) | ukończona |
+| J 3,22–36 | Amicus Sponsi (Przyjaciel Oblubieńca) | ukończona |
+| J 4,1–42 | Mulier Samaritana (Samarytanka) | ukończona |
+| J 4,43–54 | Filius reguli (Syn dworzanina) | ukończona |
+| J 5,1–18 | Sanatio ad piscinam Bethesda (Uzdrowienie nad Betesdą) | ukończona |
+| J 5,19–47 | Sermo de Filio et testimoniis (Mowa o Synu i świadectwach) | ukończona |
+| J 6,1–21 | Multiplicatio panum et transitus super mare (Rozmnożenie chleba i przejście przez morze) | ukończona |
+| J 6,22–71 | Sermo eucharisticus de pane vitae (Mowa eucharystyczna o chlebie życia) | ukończona |
+| J 7,1–13 | Incredulitas fratrum et ascensus ad Scenopegiam (Niewiara braci i wejście na Święto Namiotów) | ukończona |
+| J 7,14–36 | Doctrina in medio festo (Nauczanie w połowie święta) | ukończona |
+| J 7,37–52 | Flumina aquae vivae (Rzeki wody żywej) | ukończona |
+| J 7,53–8,11 | Mulier adultera (Kobieta cudzołożna) | ukończona |
+| J 8,12–30 | Lux mundi (Światłość świata) | ukończona |
+| J 8,31–59 | Veritas, libertas et Abraham (Prawda, wolność i Abraham) | ukończona |
+| J 9,1–41 | Sanatio caeci a nativitate (Uzdrowienie niewidomego od urodzenia) | ukończona |
+| J 10,1–21 | Pastor bonus (Dobry Pasterz) | ukończona |
+| J 10,22–42 | Festum Encaeniorum — Ego et Pater unum sumus (Święto Poświęcenia — Ja i Ojciec jedno jesteśmy) | ukończona |
+| J 11,1–44 | Resuscitatio Lazari (Wskrzeszenie Łazarza) | ukończona |
+| J 11,45–57 | Consilium Synedrii et prophetia Caiaphae (Narada Sanhedrynu i proroctwo Kajfasza) | ukończona |
+| J 12,1–11 | Unctio in Bethania (Namaszczenie w Betanii) | ukończona |
+| J 12,12–19 | Ingressus Hierosolymam (Wjazd do Jerozolimy) | ukończona |
+| J 12,20–36 | Graeci et sermo de grano frumenti — hora glorificationis (Grecy i mowa o ziarnie — godzina uwielbienia) | ukończona |
+| J 12,37–50 | Summa incredulitatis et clamor novissimus (Bilans niewiary i ostatnie wołanie) | ukończona |
+| J 13,1–20 | Lotio pedum (Umycie nóg) | ukończona |
+| J 13,21–38 | Praedictio proditionis et mandatum novum (Zapowiedź zdrady i przykazanie nowe) | ukończona |
+| J 14,1–14 | Via, veritas et vita (Droga, prawda i życie) | ukończona |
+| J 14,15–31 | Paraclitus et pax (Paraklet i pokój) | ukończona |
+| J 15,1–17 | Vitis et amici (Krzew winny i przyjaciele) | ukończona |
+| J 15,18–16,4 | Odium mundi et testimonium Paracliti (Nienawiść świata i świadectwo Parakleta) | ukończona |
+| J 16,5–15 | Opus Paracliti (Dzieło Parakleta) | ukończona |
+| J 16,16–33 | Tristitia in gaudium versa (Smutek zamieniony w radość) | ukończona |
+| J 17,1–26 | Oratio sacerdotalis (Modlitwa arcykapłańska) | ukończona |
+| J 18,1–27 | Captio et interrogatio apud Annam (Pojmanie i przesłuchanie przed Annaszem) | ukończona |
+| J 18,28–19,16 | Processus coram Pilato (Proces przed Piłatem) | ukończona |
+| J 19,17–42 | Crucifixio, mors et sepultura (Ukrzyżowanie, śmierć i pogrzeb) | ukończona |
+| J 20,1–31 | Resurrectio: sepulcrum vacuum et apparitiones (Zmartwychwstanie: pusty grób i spotkania) | ukończona |
+| J 21,1–25 | Epilogus: piscatio, pastor et testis (Epilog: połów, pasterz i świadek) | ukończona |
 
 Eksport pojedynczej perykopy: `make export PID=4` (lub
 `python3 tools/export_pericope.py 4 baranek.md`); całości: `make export`.
