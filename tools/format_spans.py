@@ -18,6 +18,8 @@ Rodzaje (kind):
   cytat        zakres  cytat ze Starego Testamentu; ref = „Ps 69,10",
                        relation = cytat | aluzja
   komentarz    zakres  wtrącenie narratora (wyjaśnienie, glosa)
+  wersaliki    zakres  słowa składane wersalikami (np. imię Boże ἐγώ εἰμι w J 6,20);
+                       wielkie litery stosuje API — dane słów zostają nietknięte
 
 Użycie:
   python3 tools/format_spans.py init        # utwórz tabelę (idempotentnie)
@@ -44,7 +46,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = pathlib.Path(os.environ.get("FS_DB", ROOT / "db.sqlite"))
 KSIEGA = 500  # Ewangelia Jana w bazie źródłowej
 
-RODZAJE = ("akapit", "strofa", "wiersz", "mowa", "cytat", "komentarz")
+RODZAJE = ("akapit", "strofa", "wiersz", "mowa", "cytat", "komentarz", "wersaliki")
 PUNKTOWE = ("akapit", "strofa")
 RELACJE = ("cytat", "aluzja")
 
@@ -53,7 +55,7 @@ CREATE TABLE IF NOT EXISTS spans(
   id        integer PRIMARY KEY,
   book      integer NOT NULL,
   kind      text    NOT NULL CHECK (kind IN
-            ('akapit','strofa','wiersz','mowa','cytat','komentarz')),
+            ('akapit','strofa','wiersz','mowa','cytat','komentarz','wersaliki')),
   ch_from   integer NOT NULL, v_from integer NOT NULL, pos_from integer NOT NULL,
   ch_to     integer NOT NULL, v_to   integer NOT NULL, pos_to   integer NOT NULL,
   speaker   text,
@@ -79,6 +81,15 @@ def polacz():
 
 def init():
     con = polacz()
+    # CHECK w SQLite nie da się zmienić przez ALTER: starsza tabela bez rodzaju
+    # `wersaliki` jest przebudowywana (dane kopiowane bez zmian)
+    stara = con.execute("SELECT sql FROM sqlite_master WHERE name='spans'").fetchone()
+    if stara and "wersaliki" not in stara[0]:
+        con.executescript("ALTER TABLE spans RENAME TO spans_stara; DROP INDEX IF EXISTS spans_od;")
+        con.executescript(SCHEMA)
+        con.execute("""INSERT INTO spans SELECT id, book, kind, ch_from, v_from, pos_from,
+                       ch_to, v_to, pos_to, speaker, ref, relation, note FROM spans_stara""")
+        con.execute("DROP TABLE spans_stara")
     con.executescript(SCHEMA)
     con.commit()
     con.close()
@@ -242,7 +253,7 @@ def lint():
     rozłączne albo zagnieżdżone — częściowe nakładanie to zwykle błąd kotwicy."""
     con = polacz()
     uwagi = 0
-    for rodzaj in ("mowa", "cytat", "wiersz", "komentarz"):
+    for rodzaj in ("mowa", "cytat", "wiersz", "komentarz", "wersaliki"):
         sp = con.execute("""SELECT * FROM spans WHERE kind=? ORDER BY
                             ch_from, v_from, pos_from""", (rodzaj,)).fetchall()
         for i, a in enumerate(sp):

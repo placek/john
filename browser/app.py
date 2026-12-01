@@ -224,6 +224,35 @@ def api_pericopes():
     """)
 
 
+def _zastosuj_wersaliki(wersety, interlinia, spany):
+    """Rodzaj spanu `wersaliki` (tools/format_spans.py): słowa składane wielkimi
+    literami — np. imię Boże ἐγώ εἰμι w J 6,20. Dane w bazie zostają nietknięte;
+    wielkie litery stosujemy dopiero tu, w odpowiedzi API:
+      • interlinia — grecka forma i polski odpowiednik słowa,
+      • tekst perykopy (kolumna grecka, także wersja ligaturowa) — dopasowanie
+        frazy z samych słów spanu; gdy w wersecie sigla rozdzielają słowa i fraza
+        się nie znajdzie, werset zostaje bez zmian (bez zgadywania)."""
+    zakresy = [((s["ch_from"], s["v_from"], s["pos_from"]), (s["ch_to"], s["v_to"], s["pos_to"]))
+               for s in spany if s["kind"] == "wersaliki"]
+    if not zakresy:
+        return
+    sigla = re.compile(r"[°˸⸀-⸟][¹²³]?|[·,.;:?!]")
+    for od, do in zakresy:
+        slowa = [w for w in interlinia
+                 if od <= (w["chapter"], w["verse"], w["position"]) <= do]
+        for w in slowa:
+            w["text"] = w["text"].upper()
+            if w.get("translation"):
+                w["translation"] = w["translation"].upper()
+        for (ch, v) in {(w["chapter"], w["verse"]) for w in slowa}:
+            fraza = " ".join(sigla.sub("", w["text"].lower()).strip()
+                             for w in slowa if (w["chapter"], w["verse"]) == (ch, v)).strip()
+            for wers in wersety:
+                if (wers["chapter"], wers["verse_num"]) == (ch, v) and fraza in wers["text_greek"]:
+                    wers["text_greek"] = wers["text_greek"].replace(fraza, fraza.upper(), 1)
+                    wers["greek_rgreekl"] = koduj_rgreekl(wers["text_greek"])
+
+
 def api_pericope(pid):
     head = q("""SELECT p.*, b.abbrev_pl FROM pericope p
                 JOIN book b ON b.id = p.book_id WHERE p.id = ?""", (pid,))
@@ -360,6 +389,8 @@ def api_pericope(pid):
                   WHERE tl.pericope_id = ? OR s.pericope_id = ?
                      OR s2.pericope_id = ? OR s3.pericope_id = ?
                   ORDER BY t.name""", (pid, pid, pid, pid))
+
+    _zastosuj_wersaliki(verses, interlinia, spany)
 
     return {"head": head, "verses": verses, "sections": sections,
             "blocks": blocks, "units": units, "catena": catena,
