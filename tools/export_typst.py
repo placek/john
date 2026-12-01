@@ -164,6 +164,30 @@ def ksiega(tytul, perykopy):
     ])
 
 
+# RGreekL: glify „μο" (ǝ, U+01DD) i Ʈ mają w kroju ok. 0,3 / 0,24 em pustego miejsca
+# po prawej, co daje dziurę w słowie (np. μονογενοῦς). Kroju nie wolno modyfikować
+# (licencja), więc po tych glifach cofamy odstęp o podane em. Te same liczby
+# w browser/index.html i browser/czytaj.html.
+RGREEKL_LUZ = {"ǝ": 0.26, "Ʈ": 0.19}
+
+
+def tekst_ligatur(czesc):
+    """Słowo w kroju RGreekL jako ciąg #text(...) z cofnięciem odstępu po glifach
+    z RGREEKL_LUZ (nie po ostatnim znaku słowa)."""
+    wynik, bieg = [], ""
+    for i, z in enumerate(czesc):
+        bieg += z
+        if z in RGREEKL_LUZ and i < len(czesc) - 1:
+            wynik.append((bieg, RGREEKL_LUZ[z]))
+            bieg = ""
+    if bieg:
+        wynik.append((bieg, 0))
+    return "".join(
+        '#text(font: "%s", top-edge: 0.72em, bottom-edge: -0.28em, hyphenate: false, %s)%s'
+        % (app.RGREEKL_RODZINA, q(b), ("#h(-%sem)" % cofniecie) if cofniecie else "")
+        for b, cofniecie in wynik)
+
+
 def greka_perykopy(v):
     """Kolumna grecka tekstu perykopy, pisana ligaturami RGreekL.
 
@@ -190,9 +214,7 @@ def greka_perykopy(v):
             if not czesc:
                 continue
             if o["lig"]:
-                slowa[-1].append(
-                    '#text(font: "%s", top-edge: 0.72em, bottom-edge: -0.28em, '
-                    'hyphenate: false, %s)' % (app.RGREEKL_RODZINA, q(czesc)))
+                slowa[-1].append(tekst_ligatur(czesc))
             else:
                 slowa[-1].append("#" + q(czesc))
     return "[" + " ".join("#box[" + "".join(w) + "]" for w in slowa if w) + "]"

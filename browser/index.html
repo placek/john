@@ -780,6 +780,13 @@ function numerWersetu(h, v) {
 // greckie dopiero pod tym krojem; lig=false to nawiasy edytorskie NA28, których
 // ten font nie ma (mapuje ( ) na przydechy), więc zostają w zwykłym kroju.
 // Bez odcinków (brak ../rgreekl) rysujemy zwykłą grekę Unicode.
+// RGreekL: glify „μο" (ǝ) i Ʈ mają w kroju ok. 0,3 / 0,24 em pustego miejsca po prawej,
+// co daje dziurę w słowie (np. μονογενοῦς). Kroju nie wolno modyfikować, więc skracamy
+// odstęp po tych glifach — te same liczby w czytaj.html i tools/export_typst.py.
+const LUZ = {'ǝ': '-.26em', 'Ʈ': '-.19em'};
+const ligTekst = t => [...t].map((z, i, a) => (z in LUZ && i < a.length - 1)
+  ? `<span style="margin-right:${LUZ[z]}">${esc(z)}</span>` : esc(z)).join('');
+
 function grekaLigaturami(v) {
   const odcinki = v.greek_rgreekl;
   if (!odcinki || !odcinki.length) return esc(v.text_greek);
@@ -790,7 +797,7 @@ function grekaLigaturami(v) {
     o.text.split(' ').forEach((czesc, i) => {
       if (i) slowa.push([]);
       if (czesc) slowa[slowa.length - 1].push(o.lig
-        ? `<span class="lig">${esc(czesc)}</span>` : esc(czesc));
+        ? `<span class="lig">${ligTekst(czesc)}</span>` : esc(czesc));
     });
   return slowa.filter(w => w.length)
     .map(w => `<span class="gw">${w.join('')}</span>`).join(' ');
