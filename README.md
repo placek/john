@@ -115,6 +115,7 @@ przyszły pełny skład greki z ligaturami, numeracją i znakami aparatu.
 | `mowa` | zakres | wypowiedź; `speaker` = mówiący, mowy się zagnieżdżają. Wypowiedzi Jezusa są wyprowadzone z `red` (`note='z red'`) |
 | `cytat` | zakres | cytat ze Starego Testamentu: `ref` (numeracja hebrajska, np. `Ps 69,10`), `relation` = `cytat` albo `aluzja` |
 | `komentarz` | zakres | wtrącenie narratora tłumaczące coś czytelnikowi |
+| `wersaliki` | zakres | słowa składane wielkimi literami — dziś imię Boże ἐγώ εἰμι w J 6,20 (razem z odniesieniem `cytat/aluzja` do Wj 3,14). Wielkie litery stosuje API (interlinia, kolumna grecka, ligatury); dane w `words` zostają nietknięte |
 
 Narzędzie `tools/format_spans.py`: `init` (tabela), `seed-red`, `check`
 (kotwice istnieją w `words`), `lint` (częściowe nakładanie się spanów),
