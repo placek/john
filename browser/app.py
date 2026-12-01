@@ -589,25 +589,42 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         # zasoby spoza browser/: PDF i kroje. rgreek.ttf leży w ../rgreekl,
         # czyli poza repozytorium — podajemy go z miejsca, w którym mieszka.
-        for sciezka, plik, typ in (("/egzegeza.pdf", ROOT / "egzegeza.pdf", "application/pdf"),
-                                   ("/newathu.ttf", ROOT / "newathu.ttf", "font/ttf"),
-                                   ("/rgreek.ttf", RGREEKL_FONT, "font/ttf")):
-            if parsed.path == sciezka:
-                if not plik.exists():
-                    self.send_error(404, f"Brak {plik.name}")
-                    return
-                dane = plik.read_bytes()
-                self.send_response(200)
-                self.send_header("Content-Type", typ)
-                self.send_header("Content-Length", str(len(dane)))
-                self.end_headers()
-                self.wfile.write(dane)
-                return
+        if self._plik_obok(parsed.path, tylko_naglowki=False):
+            return
         if parsed.path == "/":
             self.path = "/index.html"
         elif parsed.path == "/czytaj":
             self.path = "/czytaj.html"
         return super().do_GET()
+
+    def do_HEAD(self):
+        # strona czytaj.html sprawdza HEAD-em, czy pliki do pobrania istnieją
+        parsed = urllib.parse.urlparse(self.path)
+        if self._plik_obok(parsed.path, tylko_naglowki=True):
+            return
+        return super().do_HEAD()
+
+    def _plik_obok(self, sciezka_zadania, tylko_naglowki):
+        """Pliki leżące poza browser/ (PDF, ePUB, kroje). True, gdy obsłużono żądanie."""
+        for sciezka, plik, typ in (("/egzegeza.pdf", ROOT / "egzegeza.pdf", "application/pdf"),
+                                   ("/ewangelia-jana.pdf", ROOT / "ewangelia-jana.pdf", "application/pdf"),
+                                   ("/ewangelia-jana.epub", ROOT / "ewangelia-jana.epub", "application/epub+zip"),
+                                   ("/newathu.ttf", ROOT / "newathu.ttf", "font/ttf"),
+                                   ("/rgreek.ttf", RGREEKL_FONT, "font/ttf")):
+            if sciezka_zadania != sciezka:
+                continue
+            if not plik.exists():
+                self.send_error(404, f"Brak {plik.name}")
+                return True
+            dane = plik.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", typ)
+            self.send_header("Content-Length", str(len(dane)))
+            self.end_headers()
+            if not tylko_naglowki:
+                self.wfile.write(dane)
+            return True
+        return False
 
     def log_message(self, fmt, *args):
         pass  # cisza w konsoli

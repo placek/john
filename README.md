@@ -134,6 +134,29 @@ redakcyjną z pamięci, nie odczytem typografii NA28 — przed publikacją wymag
 sprawdzenia w wydaniu. Tabela jest w `db.sqlite`, nie w `data/*.json`, więc nie
 odtwarza jej `make build`; zmiany w niej oglądaj jako zmiany binarnego pliku.
 
+## Tekst do czytania: PDF i ePUB
+
+Cała Ewangelia z formatowaniem ze `spans` (jak na `czytaj.html`) jest też do
+pobrania jako **`ewangelia-jana.pdf`** i **`ewangelia-jana.epub`** — linki w
+nagłówku `czytaj.html` (chowają się same, gdy pliku nie ma). `make czytaj` składa oba;
+CI robi to przy wdrożeniu, a `tools/export_site.py` kopiuje je do `site/`.
+
+- **PDF** (Typst, A5): `tools/export_czytaj_typst.py` → `ewangelia.typ` →
+  `typst compile --font-path .`. Greka krojem RGreekL z ligaturami (z korektą
+  odstępu po „μο", jak w sekcji o ligaturach), strona tytułowa, legenda i spis
+  perykop; **u dołu numer strony, u góry adres tekstu widocznego na stronie**
+  (`J 4,5–28`, a przy przejściu przez granicę rozdziału `J 4,50 – 5,3`). Adres
+  liczy się ze znaczników `<vs>`: każdy werset ma niewidoczny znacznik początku
+  i końca, a nagłówek bierze pierwszy i ostatni znacznik na stronie (bez żadnych
+  położeń na stronie, więc nie zależy od układu). Werset ciągnący się przez
+  stronę poprawnie otwiera następną (`J 1,1–13`, potem `J 1,13–21`).
+- **ePUB** (EPUB 3, bez pandoc): `tools/export_czytaj_epub.py`. Rozdział = plik,
+  spis treści z rozdziałami i perykopami, osadzony krój New Athena Unicode.
+  **Bez ligatur RGreekL** — czytniki różnie obsługują osadzone kroje, a zakodowany
+  tekst to znaki łacińskie, które bez kroju wyglądają jak bełkot.
+- Wspólny model bloków (akapity, wiersze, klasy słów) to `tools/czytaj_blocks.py`,
+  odpowiednik logiki z `czytaj.html`; oba eksporty z niego korzystają.
+
 ## Warstwy schematu
 
 0. **Wprowadzenie**: `intro_section` (+ klucze `intro_*` w `meta`) — otwiera
