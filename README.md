@@ -344,6 +344,15 @@ z kodowaniem całego wersetu — sprawdzone na wszystkich 878 wersetach) i oddaj
 segmenty z prefiksem: `s` znak aparatu (przycisk, zostaje Unicode), `l` grecka
 zakodowana dla RGreekL, `n` nawiasy edytorskie poza krojem ligaturowym.
 
+**Odstępy po glifach.** Glify „μο" (`ǝ`, U+01DD) i `Ʈ` mają w kroju RGreekL
+ok. 0,3 / 0,24 em pustego miejsca po prawej (pozostałe glify — poniżej 0,16 em,
+proporcjonalnie do szerokości), co dawało widoczną dziurę w słowie, np.
+μονογενοῦς albo każde „μου". Kroju nie wolno modyfikować, więc odstęp po tych
+dwóch glifach jest skracany w układzie: `margin-right` w `index.html` i
+`czytaj.html` (`LUZ`) oraz `#h(-0.26em)` w Typst (`RGREEKL_LUZ` w
+`tools/export_typst.py`). Liczby wymierzono z renderu każdego glifu (tusz kontra
+szerokość); przy zmianie kroju trzeba je zmierzyć od nowa.
+
 **Łamanie wierszy.** Zakodowany tekst to zwykłe znaki łacińskie (`/`, `)`, `~`,
 `-`…), więc przeglądarka i Typst widzą w nim miejsca łamania i dzielą słowa
 w środku (na telefonie rozpadało się ok. 3% słów). Dlatego wszędzie, gdzie

@@ -171,6 +171,15 @@ const kl = (c, v, p) => c * 1e7 + v * 1e4 + p;            // porządek kotwic
 
 let APARAT = new Map();                                    // "rozdz,werset,znak" -> tekst
 
+// RGreekL: glify „μο" (ǝ, U+01DD) i Ʈ mają w kroju ok. 0,3 / 0,24 em pustego miejsca
+// po prawej (reszta glifów — poniżej 0,16 em, proporcjonalnie do szerokości), więc po
+// nich powstaje widoczna dziura w słowie (np. μονογενοῦς, μου). Kroju nie wolno
+// modyfikować (licencja), więc skracamy odstęp po tych dwóch glifach. Te same liczby
+// w tools/export_typst.py (RGREEKL_LUZ) i w browser/index.html.
+const LUZ = {'ǝ': '-.26em', 'Ʈ': '-.19em'};
+const ligTekst = t => [...t].map((z, i, a) => (z in LUZ && i < a.length - 1)
+  ? `<span style="margin-right:${LUZ[z]}">${esc(z)}</span>` : esc(z)).join('');
+
 const przyciskSigla = (z, ch, v) => {
   const baza = z[0];
   const klucz = `${ch},${v},${PARA[baza] || baza}`;
@@ -187,7 +196,7 @@ function slowoHtml(tekst, segmenty, ch, v) {
     return segmenty.map(g => {
       const rodzaj = g[0], t = g.slice(1);
       if (rodzaj === 's') return przyciskSigla(t, ch, v);
-      return rodzaj === 'l' ? `<span class="lig">${esc(t)}</span>` : esc(t);
+      return rodzaj === 'l' ? `<span class="lig">${ligTekst(t)}</span>` : esc(t);
     }).join('');
   }
   return esc(tekst).replace(SIGLA, (m, z) => przyciskSigla(z, ch, v));
