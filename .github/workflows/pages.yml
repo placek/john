@@ -35,7 +35,12 @@ jobs:
           python3 tools/export_typst.py
           typst compile --font-path . egzegeza.typ egzegeza.pdf
           make epub
-          make site
+      - name: Złóż ePUB tekstu do czytania (czytaj.html)
+        run: make czytaj-epub
+      - name: Złóż PDF tekstu do czytania (czytaj.html)
+        run: make czytaj-pdf
+      - name: Zbuduj stronę statyczną
+        run: make site
       # include-hidden-files: od v4 ta akcja wyklucza z artefaktu pliki
       # zaczynajace sie kropka, a tools/export_site.py zapisuje .nojekyll.
       # Bez tego przelacznika plik wypada po cichu i Pages wlacza Jekylla.

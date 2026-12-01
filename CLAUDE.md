@@ -22,6 +22,8 @@ tools/egzegeza_jana_build.py  # budowa bazy z data/*.json
 tools/export_pericope.py # baza -> Markdown (pojedyncza perykopa albo 'all')
 tools/export_typst.py    # baza -> Typst -> PDF
 tools/export_site.py     # baza -> site/ (statyczna wersja dla GitHub Pages)
+tools/export_czytaj_typst.py, export_czytaj_epub.py, czytaj_blocks.py
+                         # tekst do czytania (ze spans) -> PDF (Typst) i ePUB
 browser/app.py + browser/index.html   # przeglądarka webowa (localhost:8000)
 Makefile                 # build, serve, export, site, typst, pdf, clean
 README.md                # dokumentacja techniczna i spis 45 perykop

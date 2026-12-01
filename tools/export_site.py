@@ -101,6 +101,12 @@ def main():
     if pdf.exists():
         shutil.copy(pdf, SITE / "egzegeza.pdf")
 
+    # wydania tekstu do czytania (make czytaj) — do pobrania ze strony czytaj.html
+    for nazwa in ("ewangelia-jana.pdf", "ewangelia-jana.epub"):
+        plik = ROOT / nazwa
+        if plik.exists():
+            shutil.copy(plik, SITE / nazwa)
+
     # ePUB (jeśli złożony: make epub) — do pobrania z nagłówka strony
     epub = ROOT / "egzegeza.epub"
     if epub.exists():

@@ -9,6 +9,7 @@
 #   make typst      # reprezentacja Typst (egzegeza.typ)
 #   make pdf        # złóż PDF (egzegeza.pdf) — wymaga typst
 #   make epub       # złóż ePUB (egzegeza.epub) — wymaga pandoc
+#   make czytaj     # tekst do czytania: ewangelia-jana.pdf (typst) i ewangelia-jana.epub
 #   make clean      # usuń wygenerowaną bazę, site/, eksport Typst i ePUB
 #
 # Układ repozytorium:
@@ -26,6 +27,9 @@ PDF     = egzegeza.pdf
 PANDOC ?= pandoc
 EPUB    = egzegeza.epub
 EPUB_MD = egzegeza_jan1.md
+CZYTAJ_TYP  = ewangelia.typ
+CZYTAJ_PDF  = ewangelia-jana.pdf
+CZYTAJ_EPUB = ewangelia-jana.epub
 SOURCES = tools/egzegeza_jana_build.py data/schema.sql \
           data/prolog.json data/continuation.json data/kana.json \
           data/swiatynia.json data/nikodem.json data/oblubieniec.json \
@@ -40,7 +44,7 @@ PORT    ?= 8007
 PID     ?= all
 OUT     ?=
 
-.PHONY: all serve build rebuild export site typst pdf epub clean
+.PHONY: all serve build rebuild export site typst pdf epub czytaj czytaj-pdf czytaj-epub clean
 
 ## zbuduj bazę (jeśli brak) i wystaw stronę z backendem
 all: serve
@@ -91,9 +95,23 @@ $(EPUB): $(DB) $(EXPORT) tools/epub_filter.lua
 	  --metadata title="Egzegeza Ewangelii według św. Jana" \
 	  --metadata lang=pl
 
+## tekst Ewangelii do czytania (jak czytaj.html): PDF przez Typst i ePUB
+czytaj: czytaj-pdf czytaj-epub
+
+czytaj-pdf: $(CZYTAJ_PDF)
+
+$(CZYTAJ_PDF): $(DB) tools/export_czytaj_typst.py tools/czytaj_blocks.py newathu.ttf rgreek.ttf
+	$(PYTHON) tools/export_czytaj_typst.py
+	$(TYPST) compile --font-path . $(CZYTAJ_TYP) $(CZYTAJ_PDF)
+
+czytaj-epub: $(CZYTAJ_EPUB)
+
+$(CZYTAJ_EPUB): $(DB) tools/export_czytaj_epub.py tools/czytaj_blocks.py
+	$(PYTHON) tools/export_czytaj_epub.py $(CZYTAJ_EPUB)
+
 ## usuń wygenerowaną bazę, stronę statyczną, eksport Typst i ePUB
 clean:
-	rm -f $(DB) egzegeza.typ egzegeza.pdf $(EPUB)
+	rm -f $(DB) egzegeza.typ egzegeza.pdf $(EPUB) $(CZYTAJ_TYP) $(CZYTAJ_PDF) $(CZYTAJ_EPUB)
 	rm -f egzegeza_jan1.md pericope_*.md
 	rm -rf site
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +

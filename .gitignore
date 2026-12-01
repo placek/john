@@ -21,6 +21,11 @@ egzegeza.pdf
 # ePUB is built by pandoc from the Markdown export (make epub).
 egzegeza.epub
 
+# Reading-text editions (make czytaj): Typst source, PDF and ePUB are generated.
+ewangelia.typ
+ewangelia-jana.pdf
+ewangelia-jana.epub
+
 # Python bytecode cache.
 __pycache__/
 
