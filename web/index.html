@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Egzegeza Ewangelii św. Jana</title>
+<title>Egzegeza</title>
 <style>
-  /* greka renderowana krojem New Athena Unicode (newathu.ttf) */
+
+  /* Greek is rendered in New Athena Unicode (newathu.ttf) */
   @font-face {
     font-family: 'New Athena Unicode';
     src: url('newathu.ttf') format('truetype');
@@ -13,518 +14,520 @@
   }
   [lang="grc"], .ap-gr { font-family: 'New Athena Unicode', 'GFS Neohellenic', serif; }
 
-  /* greka pisana ligaturami — krój RGreekL (rgreek.ttf) w tekście perykopy */
+  /* Greek written with ligatures: the RGreekL typeface (rgreek.ttf) in the pericope text */
   @font-face {
     font-family: 'Rgreekl2';
     src: url('rgreek.ttf') format('truetype');
     font-display: swap;
   }
-  /* Ten krój deklaruje pudełko wiersza prawie dwa razy wyższe od New Athena
-     (hhea 1209/-717 przy 1000 jednostek na firet), więc interlinię odcinka
-     trzymamy na sztywno — inaczej wiersze paraleli rozdymają się dwukrotnie.
-     "liga" 0 na wypadek, gdyby krój się nie wczytał i tekst spadł na szeryfowy
-     zapas: wtedy nie chcemy jeszcze łacińskich ligatur fi/fl na wierzchu. */
+  /* This typeface declares a line box almost twice as tall as New Athena
+     (hhea 1209/-717 at 1000 units per em), so the line height of a run is
+     fixed — otherwise the rows of the parallel text swell twofold.
+     "liga" 0 in case the typeface fails to load and the text falls back to a serif:
+     then we do not want Latin fi/fl ligatures on top. */
   .lig {
     font-family: 'Rgreekl2', serif;
     font-feature-settings: "liga" 0;
     line-height: 1.05;
     hyphens: none; -webkit-hyphens: none; word-break: keep-all; overflow-wrap: normal;
   }
-  /* Zakodowany tekst RGreekL to zwykłe znaki łacińskie (/ ) ~ - …), w których
-     przeglądarka widzi miejsca łamania wiersza — słowo musi być nierozdzielne. */
+  /* Encoded RGreekL text is plain Latin characters (/ ) ~ - …) in which the
+     browser sees line-break opportunities — a word must stay unbreakable. */
   .gw { white-space: nowrap; hyphens: none; -webkit-hyphens: none; }
 
-  /* paleta Solarized (Ethan Schoonover) — akcenty identyczne w obu wariantach */
+  /* Solarized palette (Ethan Schoonover) — accents identical in both variants */
   :root {
-    --tlo: #eee8d5;              /* base2  — tło strony */
-    --papier: #fdf6e3;           /* base3  — karty (jaśniejsze niż tło) */
-    --papier-2: #e3dcc7;         /* base2 przyciemniony — główki kart */
-    --tekst: #073642;            /* base02 — tekst zasadniczy */
-    --przygaszony: #657b83;      /* base00 — tekst przygaszony */
-    --linia: #ddd6c0;
-    --linia-mocna: #c9c2aa;      /* base1  */
-    --akcent: #cb4b16;           /* orange — tytuły, nagłówki */
-    --akcent-jasny: #f2e2d0;     /* wash pomarańczowy — stany aktywne */
-    --greka: #268bd2;            /* blue   — greka */
-    --zloto: #b58900;            /* yellow — numery, drobne akcenty */
-    --czerwien: #dc322f;         /* red    — verba Christi, słowa Jezusa */
-    --lacina: #6c71c5;           /* violet — Wulgata */
-    --cien: 0 1px 2px rgba(88, 110, 117, .12);
+    --bg: #eee8d5;              /* base2  — page background */
+    --paper: #fdf6e3;           /* base3  — cards (lighter than the background) */
+    --paper-2: #e3dcc7;         /* base2 darkened — card headers */
+    --text: #073642;            /* base02 — body text */
+    --muted: #657b83;      /* base00 — muted text */
+    --line: #ddd6c0;
+    --line-strong: #c9c2aa;      /* base1  */
+    --accent: #cb4b16;           /* orange — titles, headings */
+    --accent-soft: #f2e2d0;     /* orange wash — active states */
+    --greek: #268bd2;            /* blue   — Greek */
+    --gold: #b58900;            /* yellow — numbers, small accents */
+    --red: #dc322f;         /* red    — verba Christi, words of Jesus */
+    --latin: #6c71c5;           /* violet — Vulgate */
+    --shadow: 0 1px 2px rgba(88, 110, 117, .12);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --tlo: #002b36;            /* base03 — tło strony */
-      --papier: #073642;         /* base02 — karty */
-      --papier-2: #0d4451;       /* base02 rozjaśniony — główki kart */
-      --tekst: #93a1a1;          /* base1  — tekst zasadniczy */
-      --przygaszony: #657b83;    /* base00 — tekst przygaszony */
-      --linia: #0d3b47;
-      --linia-mocna: #2a4a54;
-      --akcent: #cb4b16;         /* orange */
-      --akcent-jasny: #0e3b45;   /* przyciemniony wash — stany aktywne */
-      --greka: #268bd2;          /* blue   */
-      --zloto: #b58900;          /* yellow */
-      --czerwien: #dc322f;       /* red    */
-      --lacina: #6c71c5;         /* violet */
-      --cien: none;
+      --bg: #002b36;            /* base03 — page background */
+      --paper: #073642;         /* base02 — cards */
+      --paper-2: #0d4451;       /* base02 lightened — card headers */
+      --text: #93a1a1;          /* base1  — body text */
+      --muted: #657b83;    /* base00 — muted text */
+      --line: #0d3b47;
+      --line-strong: #2a4a54;
+      --accent: #cb4b16;         /* orange */
+      --accent-soft: #0e3b45;   /* darkened wash — active states */
+      --greek: #268bd2;          /* blue   */
+      --gold: #b58900;          /* yellow */
+      --red: #dc322f;       /* red    */
+      --latin: #6c71c5;         /* violet */
+      --shadow: none;
     }
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; scroll-padding-top: 7.5rem; }
   body {
     margin: 0;
-    background: var(--tlo);
-    color: var(--tekst);
+    background: var(--bg);
+    color: var(--text);
     font: 16.5px/1.7 Georgia, "Palatino Linotype", "Times New Roman", serif;
     -webkit-text-size-adjust: 100%;
   }
 
-  /* ---------------------------------------------------------- nagłówek */
-  header.gorny {
-    background: var(--papier);
-    border-bottom: 1px solid var(--linia);
+  /* ---------------------------------------------------------- header */
+  header.top {
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
     padding: .7rem 1.3rem;
     display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;
     position: sticky; top: 0; z-index: 30;
   }
-  header.gorny h1 {
+  header.top h1 {
     font-size: 1rem; margin: 0; font-weight: normal;
-    letter-spacing: .06em; color: var(--akcent); white-space: nowrap;
+    letter-spacing: .06em; color: var(--accent); white-space: nowrap;
   }
-  header.gorny input {
+  header.top input {
     flex: 1; min-width: 180px; max-width: 400px;
-    padding: .45rem .75rem; border: 1px solid var(--linia-mocna);
+    padding: .45rem .75rem; border: 1px solid var(--line-strong);
     border-radius: 3px; font: inherit; font-size: .9rem;
-    background: var(--tlo); color: var(--tekst);
+    background: var(--bg); color: var(--text);
   }
-  header.gorny input:focus { outline: 2px solid var(--akcent-jasny); border-color: var(--akcent); }
-  header.gorny nav { display: flex; gap: .35rem; }
-  header.gorny nav button, header.gorny nav a.przycisk-nav, .przelacznik {
-    border: 1px solid var(--linia-mocna); background: var(--tlo); cursor: pointer;
+  header.top input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  header.top nav { display: flex; gap: .35rem; }
+  header.top nav button, header.top nav a.nav-button, .toggle {
+    border: 1px solid var(--line-strong); background: var(--bg); cursor: pointer;
     padding: .38rem .7rem; border-radius: 3px; font: inherit; font-size: .82rem;
-    color: var(--przygaszony);
+    color: var(--muted);
   }
-  header.gorny nav a.przycisk-nav { text-decoration: none; display: inline-flex; align-items: center; }
-  header.gorny nav button:hover, header.gorny nav button.akt, header.gorny nav a.przycisk-nav:hover {
-    background: var(--akcent-jasny); color: var(--akcent); border-color: var(--akcent);
+  header.top nav a.nav-button { text-decoration: none; display: inline-flex; align-items: center; }
+  header.top nav button:hover, header.top nav button.active, header.top nav a.nav-button:hover {
+    background: var(--accent-soft); color: var(--accent); border-color: var(--accent);
   }
-  .menu-boczne { display: none; }
-  header.gorny .gh-link {
-    display: inline-flex; align-items: center; color: var(--przygaszony);
+  .side-menu { display: none; }
+  header.top .gh-link {
+    display: inline-flex; align-items: center; color: var(--muted);
   }
-  header.gorny .gh-link:hover { color: var(--akcent); }
+  header.top .gh-link:hover { color: var(--accent); }
 
-  /* ---------------------------------------------------------- układ */
-  .uklad { display: flex; align-items: flex-start; }
+  /* ---------------------------------------------------------- layout */
+  .layout { display: flex; align-items: flex-start; }
   aside {
     width: 262px; flex-shrink: 0; padding: 1.1rem .7rem 3rem;
-    border-right: 1px solid var(--linia);
+    border-right: 1px solid var(--line);
     position: sticky; top: 3.4rem; max-height: calc(100vh - 3.4rem); overflow-y: auto;
   }
   aside h2 {
     font-size: .68rem; text-transform: uppercase; letter-spacing: .14em;
-    color: var(--przygaszony); margin: 0 0 .7rem .5rem; font-weight: normal;
+    color: var(--muted); margin: 0 0 .7rem .5rem; font-weight: normal;
   }
-  aside .ksiega {
+  aside .part-heading {
     font-size: .68rem; text-transform: uppercase; letter-spacing: .14em;
-    color: var(--akcent); margin: 1rem 0 .45rem .5rem; font-weight: bold;
-    border-bottom: 1px solid var(--linia); padding-bottom: .3rem;
+    color: var(--accent); margin: 1rem 0 .45rem .5rem; font-weight: bold;
+    border-bottom: 1px solid var(--line); padding-bottom: .3rem;
   }
-  aside .poz {
+  aside .entry {
     display: grid; grid-template-columns: 1.6rem 1fr; gap: .1rem .4rem;
     padding: .4rem .5rem; margin-bottom: .1rem; cursor: pointer;
-    color: var(--tekst); border-radius: 3px; font-size: .87rem; line-height: 1.35;
+    color: var(--text); border-radius: 3px; font-size: .87rem; line-height: 1.35;
   }
-  aside .poz .licz {
-    grid-row: span 2; font-size: .72rem; color: var(--zloto);
+  aside .entry .num {
+    grid-row: span 2; font-size: .72rem; color: var(--gold);
     font-variant-numeric: tabular-nums; padding-top: .12rem;
   }
-  aside .poz small { color: var(--przygaszony); font-size: .75rem; }
-  aside .poz:hover { background: var(--papier-2); }
-  aside .poz.akt { background: var(--akcent-jasny); }
-  aside .poz.akt, aside .poz.akt small { color: var(--akcent); }
+  aside .entry small { color: var(--muted); font-size: .75rem; }
+  aside .entry:hover { background: var(--paper-2); }
+  aside .entry.active { background: var(--accent-soft); }
+  aside .entry.active, aside .entry.active small { color: var(--accent); }
 
   main { flex: 1; min-width: 0; padding: 2rem 2.6rem 6rem; max-width: 62rem; }
 
-  /* ---------------------------------------------------------- tytuł perykopy */
-  .perykopa-naglowek { margin-bottom: 1.6rem; }
+  /* ---------------------------------------------------------- pericope title */
+  .pericope-head { margin-bottom: 1.6rem; }
   .siglum {
     font-size: .74rem; text-transform: uppercase; letter-spacing: .16em;
-    color: var(--zloto); margin-bottom: .35rem;
+    color: var(--gold); margin-bottom: .35rem;
   }
-  .siglum .status { color: var(--przygaszony); }
-  /* Adresy biblijne jako linki do deepbible.online — dziedziczą kolor
-     otoczenia, podkreślenie kropkowane pojawia się przy najechaniu. */
-  a.link-biblii { color: inherit; text-decoration: none; }
-  a.link-biblii:hover {
-    color: var(--akcent);
+  .siglum .status { color: var(--muted); }
+  /* Bible addresses as links to deepbible.online — they inherit the surrounding
+     colour, a dotted underline appears on hover. */
+  a.bible-link { color: inherit; text-decoration: none; }
+  a.bible-link:hover {
+    color: var(--accent);
     text-decoration: underline dotted; text-underline-offset: 3px;
   }
-  h1.tytul {
+  h1.title {
     font-size: 2.1rem; line-height: 1.2; margin: 0 0 .45rem;
-    color: var(--akcent); font-weight: normal; letter-spacing: -.01em;
+    color: var(--accent); font-weight: normal; letter-spacing: -.01em;
   }
-  .gloss { color: var(--przygaszony); font-weight: normal; }
-  h1.tytul .gloss { display: block; font-size: .55em; line-height: 1.3; margin-top: .25rem; }
-  .poz .gloss { display: block; font-size: .82em; }
-  .motto { font-style: italic; color: var(--przygaszony); margin: 0; font-size: 1.02rem; }
-  .wprowadzenie {
+  .gloss { color: var(--muted); font-weight: normal; }
+  h1.title .gloss { display: block; font-size: .55em; line-height: 1.3; margin-top: .25rem; }
+  .entry .gloss { display: block; font-size: .82em; }
+  .motto { font-style: italic; color: var(--muted); margin: 0; font-size: 1.02rem; }
+  .lead {
     margin: 1.4rem 0 0; padding: 1.1rem 1.3rem;
-    background: var(--papier); border: 1px solid var(--linia);
-    border-left: 3px solid var(--zloto); border-radius: 2px; box-shadow: var(--cien);
+    background: var(--paper); border: 1px solid var(--line);
+    border-left: 3px solid var(--gold); border-radius: 2px; box-shadow: var(--shadow);
   }
-  .wprowadzenie p:last-child { margin-bottom: 0; }
+  .lead p:last-child { margin-bottom: 0; }
 
-  /* ---------------------------------------------------------- spis treści */
-  nav.spis {
+  /* ---------------------------------------------------------- table of contents */
+  nav.toc {
     position: sticky; top: 3.4rem; z-index: 20;
     display: flex; gap: .1rem; flex-wrap: wrap;
-    background: var(--tlo); padding: .5rem 0;
-    border-bottom: 1px solid var(--linia); margin: 1.6rem 0 2.2rem;
+    background: var(--bg); padding: .5rem 0;
+    border-bottom: 1px solid var(--line); margin: 1.6rem 0 2.2rem;
   }
-  nav.spis a {
-    text-decoration: none; color: var(--przygaszony); font-size: .78rem;
+  nav.toc a {
+    text-decoration: none; color: var(--muted); font-size: .78rem;
     text-transform: uppercase; letter-spacing: .08em;
     padding: .3rem .7rem; border-radius: 2px; border-bottom: 2px solid transparent;
   }
-  nav.spis a:hover { color: var(--tekst); }
-  nav.spis a.akt { color: var(--akcent); border-bottom-color: var(--akcent); }
+  nav.toc a:hover { color: var(--text); }
+  nav.toc a.active { color: var(--accent); border-bottom-color: var(--accent); }
 
-  /* ---------------------------------------------------------- sekcje */
-  section.czesc { margin-bottom: 3.4rem; scroll-margin-top: 7.5rem; }
-  h2.naglowek-czesci {
+  /* ---------------------------------------------------------- sections */
+  section.sec { margin-bottom: 3.4rem; scroll-margin-top: 7.5rem; }
+  h2.sec-title {
     font-size: .76rem; text-transform: uppercase; letter-spacing: .18em;
-    color: var(--akcent); font-weight: normal; margin: 0 0 1.2rem;
-    padding-bottom: .45rem; border-bottom: 1px solid var(--linia-mocna);
+    color: var(--accent); font-weight: normal; margin: 0 0 1.2rem;
+    padding-bottom: .45rem; border-bottom: 1px solid var(--line-strong);
     display: flex; align-items: baseline; gap: .7rem; flex-wrap: wrap;
   }
-  h2.naglowek-czesci .liczba {
-    font-size: .7rem; color: var(--przygaszony); letter-spacing: .1em;
+  h2.sec-title .count {
+    font-size: .7rem; color: var(--muted); letter-spacing: .1em;
   }
 
-  /* ---------------------------------------------------------- tekst paralelny */
-  .paralela {
+  /* ---------------------------------------------------------- parallel text */
+  .parallel {
     display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) minmax(0, 1fr);
-    background: var(--papier); border: 1px solid var(--linia);
-    border-radius: 2px; box-shadow: var(--cien); overflow: hidden;
+    background: var(--paper); border: 1px solid var(--line);
+    border-radius: 2px; box-shadow: var(--shadow); overflow: hidden;
   }
-  .paralela .glowka {
+  .parallel .col-head {
     font-size: .68rem; text-transform: uppercase; letter-spacing: .14em;
-    color: var(--przygaszony); padding: .6rem .9rem;
-    background: var(--papier-2); border-bottom: 1px solid var(--linia);
+    color: var(--muted); padding: .6rem .9rem;
+    background: var(--paper-2); border-bottom: 1px solid var(--line);
   }
-  .wiersz { display: contents; }
-  .wiersz > * { padding: .55rem .9rem; border-bottom: 1px solid var(--linia); }
-  .wiersz:last-child > * { border-bottom: none; }
-  .wiersz:hover > * { background: var(--papier-2); }
-  .wiersz .nr {
-    text-align: right; font-size: .72rem; color: var(--zloto);
+  .row { display: contents; }
+  .row > * { padding: .55rem .9rem; border-bottom: 1px solid var(--line); }
+  .row:last-child > * { border-bottom: none; }
+  .row:hover > * { background: var(--paper-2); }
+  .row .nr {
+    text-align: right; font-size: .72rem; color: var(--gold);
     font-variant-numeric: tabular-nums; padding-top: .78rem; user-select: none;
   }
-  .wiersz .gr {
-    color: var(--greka); font-size: 1.03rem; line-height: 1.85;
-    border-right: 1px solid var(--linia);
+  .row .gr {
+    color: var(--greek); font-size: 1.03rem; line-height: 1.85;
+    border-right: 1px solid var(--line);
   }
-  .wiersz .pl { line-height: 1.8; }
-  .wiersz .la {
-    line-height: 1.8; color: var(--lacina); font-style: italic;
-    border-left: 1px solid var(--linia);
+  .row .pl { line-height: 1.8; }
+  .row .la {
+    line-height: 1.8; color: var(--latin); font-style: italic;
+    border-left: 1px solid var(--line);
   }
-  .paralela.trojjezyczna { grid-template-columns: 2.6rem minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); }
-  .rozdzial-znacznik {
-    grid-column: 1 / -1; padding: .45rem .9rem; background: var(--papier-2);
-    border-bottom: 1px solid var(--linia); font-size: .7rem;
-    text-transform: uppercase; letter-spacing: .14em; color: var(--zloto);
+  .parallel.trilingual { grid-template-columns: 2.6rem minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); }
+  .chapter-marker {
+    grid-column: 1 / -1; padding: .45rem .9rem; background: var(--paper-2);
+    border-bottom: 1px solid var(--line); font-size: .7rem;
+    text-transform: uppercase; letter-spacing: .14em; color: var(--gold);
   }
 
-  /* ---------------------------------------------------------- proza komentarza */
-  .proza { max-width: 46rem; }
-  .sekcja { margin-bottom: 2.4rem; }
-  .sekcja > h3 {
-    font-size: 1.18rem; color: var(--akcent); font-weight: normal;
+  /* ---------------------------------------------------------- commentary prose */
+  .prose { max-width: 46rem; }
+  .section { margin-bottom: 2.4rem; }
+  .section > h3 {
+    font-size: 1.18rem; color: var(--accent); font-weight: normal;
     margin: 0 0 .6rem; line-height: 1.35;
   }
-  .podsekcja { margin: 1.4rem 0 1.4rem 0; padding-left: 1.1rem; border-left: 2px solid var(--linia); }
-  .podsekcja h4 { font-size: 1rem; margin: 0 0 .4rem; font-weight: bold; color: var(--tekst); }
-  .zakonczenie-czesc { background: var(--papier); border: 1px solid var(--linia);
-    border-left: 3px solid var(--akcent); border-radius: 2px; padding: 1.1rem 1.3rem; }
-  .nota-warsztatowa { font-size: .88rem; color: var(--przygaszony); }
+  .subsection { margin: 1.4rem 0 1.4rem 0; padding-left: 1.1rem; border-left: 2px solid var(--line); }
+  .subsection h4 { font-size: 1rem; margin: 0 0 .4rem; font-weight: bold; color: var(--text); }
+  .conclusion { background: var(--paper); border: 1px solid var(--line);
+    border-left: 3px solid var(--accent); border-radius: 2px; padding: 1.1rem 1.3rem; }
+  .workshop-note { font-size: .88rem; color: var(--muted); }
 
-  /* ---------------------------------------------------------- ojcowie */
-  .ojciec {
-    background: var(--papier); border: 1px solid var(--linia);
-    border-left: 3px solid var(--greka); border-radius: 2px;
-    padding: 1rem 1.3rem; margin-bottom: 1.1rem; box-shadow: var(--cien);
+  /* ---------------------------------------------------------- Fathers */
+  .father {
+    background: var(--paper); border: 1px solid var(--line);
+    border-left: 3px solid var(--greek); border-radius: 2px;
+    padding: 1rem 1.3rem; margin-bottom: 1.1rem; box-shadow: var(--shadow);
   }
-  .ojciec .naglowek {
+  .father .head {
     display: flex; align-items: baseline; gap: .6rem;
     flex-wrap: wrap; margin-bottom: .55rem;
   }
-  .ojciec .autor { font-size: 1.02rem; color: var(--akcent); }
-  .ojciec .locus { color: var(--przygaszony); font-size: .85rem; font-style: italic; }
-  .pigulka {
+  .father .author { font-size: 1.02rem; color: var(--accent); }
+  .father .locus { color: var(--muted); font-size: .85rem; font-style: italic; }
+  .pill {
     font-size: .68rem; text-transform: uppercase; letter-spacing: .08em;
-    color: var(--zloto); border: 1px solid var(--linia-mocna);
+    color: var(--gold); border: 1px solid var(--line-strong);
     padding: .08rem .45rem; border-radius: 999px; white-space: nowrap;
   }
-  .ojciec .naglowek .pigulka { margin-left: auto; }
+  .father .head .pill { margin-left: auto; }
 
-  /* katena wpleciona w blok analizy */
-  .ojcowie-wstep { max-width: 46rem; margin-bottom: 2rem; color: var(--przygaszony); font-style: italic; }
-  .ojcowie-bloku { margin: 1.4rem 0 0; }
-  .ojcowie-glowka {
+  /* catena woven into an analysis block */
+  .fathers-intro { max-width: 46rem; margin-bottom: 2rem; color: var(--muted); font-style: italic; }
+  .block-fathers { margin: 1.4rem 0 0; }
+  .fathers-head {
     font-size: .68rem; text-transform: uppercase; letter-spacing: .14em;
-    color: var(--przygaszony); margin: 0 0 .7rem; font-weight: normal;
+    color: var(--muted); margin: 0 0 .7rem; font-weight: normal;
     display: flex; align-items: baseline; gap: .5rem;
   }
-  .ojcowie-bloku .ojciec:last-child { margin-bottom: 0; }
+  .block-fathers .father:last-child { margin-bottom: 0; }
 
-  /* ---------------------------------------------------------- analiza blokowa */
-  .blok { margin-bottom: 3rem; scroll-margin-top: 7.5rem; }
-  .blok-glowka {
+  /* ---------------------------------------------------------- block analysis */
+  .block { margin-bottom: 3rem; scroll-margin-top: 7.5rem; }
+  .block-head {
     display: flex; align-items: baseline; gap: .8rem; margin-bottom: .8rem;
-    border-bottom: 1px solid var(--linia); padding-bottom: .4rem;
+    border-bottom: 1px solid var(--line); padding-bottom: .4rem;
   }
-  .blok-glowka h3 {
-    font-size: 1.05rem; margin: 0; font-weight: normal; color: var(--akcent);
+  .block-head h3 {
+    font-size: 1.05rem; margin: 0; font-weight: normal; color: var(--accent);
     letter-spacing: .04em;
   }
-  .blok .grecki {
-    color: var(--greka); font-size: 1.03rem; line-height: 1.9;
-    background: var(--papier); border: 1px solid var(--linia);
+  .block .greek-text {
+    color: var(--greek); font-size: 1.03rem; line-height: 1.9;
+    background: var(--paper); border: 1px solid var(--line);
     border-radius: 2px; padding: .85rem 1.1rem; margin-bottom: .6rem;
   }
 
-  /* interlinia grecko-polska (tabela `words` bazy źródłowej) */
-  .interlinia {
-    background: var(--papier); border: 1px solid var(--linia); border-radius: 2px;
-    padding: .8rem 1.1rem; margin-bottom: .6rem; box-shadow: var(--cien);
+  /* Greek-Polish interlinear (the `words` table of the source database) */
+  .interlinear {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 2px;
+    padding: .8rem 1.1rem; margin-bottom: .6rem; box-shadow: var(--shadow);
   }
-  .il-werset {
+  .il-verse {
     display: flex; flex-wrap: wrap; align-items: flex-start; gap: .1rem .6rem;
-    padding: .45rem 0; border-bottom: 1px dotted var(--linia);
+    padding: .45rem 0; border-bottom: 1px dotted var(--line);
   }
-  .il-werset:first-child { padding-top: 0; }
-  .il-werset:last-child { border-bottom: none; padding-bottom: 0; }
+  .il-verse:first-child { padding-top: 0; }
+  .il-verse:last-child { border-bottom: none; padding-bottom: 0; }
   .il-nr {
     min-width: 2.1rem; text-align: right; padding-top: .3rem;
-    font-size: .72rem; color: var(--zloto);
+    font-size: .72rem; color: var(--gold);
     font-variant-numeric: tabular-nums; user-select: none;
   }
-  .il-slowo {
+  .il-word {
     display: inline-flex; flex-direction: column; line-height: 1.3;
     padding: .1rem .15rem; border-radius: 2px;
   }
-  .il-slowo:hover { background: var(--papier-2); }
-  .il-slowo .gr { color: var(--greka); font-size: 1.02rem; white-space: nowrap; }
-  .il-slowo .pl { color: var(--przygaszony); font-size: .78rem; white-space: nowrap; }
-  .il-slowo .pl.brak { opacity: .45; }
-  .il-slowo.mowa .gr { color: var(--czerwien); }
-  .il-slowo.mowa .pl { color: var(--czerwien); opacity: .78; }
-  .il-slowo { cursor: pointer; }
-  .il-slowo:focus-visible { outline: 2px solid var(--zloto); outline-offset: 1px; }
-  /* słowo z hasłem słownikowym — kropkowane podkreślenie jako sygnał „kliknij" */
-  .il-slowo.ma-leksykon .gr {
-    text-decoration: underline dotted var(--zloto);
+  .il-word:hover { background: var(--paper-2); }
+  .il-word .gr { color: var(--greek); font-size: 1.02rem; white-space: nowrap; }
+  .il-word .pl { color: var(--muted); font-size: .78rem; white-space: nowrap; }
+  .il-word .pl.missing { opacity: .45; }
+  .il-word.speech .gr { color: var(--red); }
+  .il-word.speech .pl { color: var(--red); opacity: .78; }
+  .il-word { cursor: pointer; }
+  .il-word:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+  /* word with a dictionary entry — dotted underline as a "click me" signal */
+  .il-word.has-lexicon .gr {
+    text-decoration: underline dotted var(--gold);
     text-underline-offset: 3px;
   }
 
-  /* ---- tekst czytelniczy: formatowanie z warstwy spans ---- */
-  .czytanie { font-size: 1.12rem; line-height: 1.95; max-width: 46rem; }
-  .czytanie p { margin: 0 0 .9rem; }
-  .czytanie .cw { color: var(--greka); }
-  .czytanie .cw.m-jezus { color: var(--czerwien); }
-  .czytanie .cw.m-inny { color: var(--lacina); }
-  .czytanie .cw.cyt { font-weight: 700; }
-  .czytanie .cw.kom { opacity: .72; font-size: .94em; }
-  .czytanie sup.nrw { font: .68rem/1 Georgia, serif; color: var(--zloto);
+  /* ---- reading text: formatting from the spans layer ---- */
+  .reading { font-size: 1.12rem; line-height: 1.95; max-width: 46rem; }
+  .reading p { margin: 0 0 .9rem; }
+  .reading .rw { color: var(--greek); }
+  .reading .rw.s-jesus { color: var(--red); }
+  .reading .rw.s-other { color: var(--latin); }
+  .reading .rw.quot { font-weight: 700; }
+  .reading .rw.aside { opacity: .72; font-size: .94em; }
+  .reading sup.vnum { font: .68rem/1 Georgia, serif; color: var(--gold);
     margin: 0 .2rem 0 .1rem; user-select: none; font-variant-numeric: tabular-nums; }
-  .czytanie sup.nrw.rozdz { font-size: .95rem; font-weight: 700; margin-right: .3rem; }
-  .czytanie sup.ref-cyt { font: .66rem/1 Georgia, serif; color: var(--akcent);
+  .reading sup.vnum.chap { font-size: .95rem; font-weight: 700; margin-right: .3rem; }
+  .reading sup.quot-ref { font: .66rem/1 Georgia, serif; color: var(--accent);
     margin-left: .15rem; white-space: nowrap; }
-  .czytanie .linia { display: block; padding-left: 1.6rem; text-indent: -1.6rem;
+  .reading .line { display: block; padding-left: 1.6rem; text-indent: -1.6rem;
     margin-left: 1.2rem; line-height: 1.7; }
-  .czytanie .linia + .linia { margin-top: 0; }
-  .czytanie .strofa { display: block; height: .7rem; }
-  .czytanie .legenda-czyt { font: .78rem/1.4 Georgia, serif; color: var(--przygaszony);
+  .reading .line + .line { margin-top: 0; }
+  .reading .stanza { display: block; height: .7rem; }
+  .reading .reading-legend { font: .78rem/1.4 Georgia, serif; color: var(--muted);
     display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin: 0 0 1rem; }
-  .czytanie .legenda-czyt i { display: inline-block; width: .8rem; height: .8rem;
+  .reading .reading-legend i { display: inline-block; width: .8rem; height: .8rem;
     border-radius: 2px; vertical-align: -1px; margin-right: .3rem; }
-  .sigla { color: var(--zloto); font-size: .82em; vertical-align: .12em; }
+  .sigla { color: var(--gold); font-size: .82em; vertical-align: .12em; }
 
-  /* okienko szczegółów słowa */
-  #okno-slowa {
+  /* word detail popup */
+  #word-popup {
     position: absolute; z-index: 50; max-width: min(21rem, 92vw);
-    background: var(--papier); border: 1px solid var(--linia-mocna);
+    background: var(--paper); border: 1px solid var(--line-strong);
     border-radius: 3px; padding: .8rem 1rem .7rem;
     box-shadow: 0 6px 22px rgba(40, 30, 15, .18); font-size: .9rem;
   }
-  #okno-slowa .zamknij {
+  #word-popup .close {
     float: right; border: none; background: none; cursor: pointer;
-    font-size: 1.1rem; line-height: 1; color: var(--przygaszony); padding: 0 0 .3rem .5rem;
+    font-size: 1.1rem; line-height: 1; color: var(--muted); padding: 0 0 .3rem .5rem;
   }
-  #okno-slowa .ow-gr { color: var(--greka); font-size: 1.25rem; line-height: 1.3; }
-  #okno-slowa .ow-pl { color: var(--przygaszony); font-style: italic; margin-bottom: .5rem; }
-  #okno-slowa .ow-leks {
-    margin: .1rem 0 .55rem; padding-top: .5rem; border-top: 1px solid var(--linia);
+  #word-popup .wp-gr { color: var(--greek); font-size: 1.25rem; line-height: 1.3; }
+  #word-popup .wp-pl { color: var(--muted); font-style: italic; margin-bottom: .5rem; }
+  #word-popup .wp-lex {
+    margin: .1rem 0 .55rem; padding-top: .5rem; border-top: 1px solid var(--line);
   }
-  #okno-slowa .ow-lemat { color: var(--greka); font-weight: bold; }
-  #okno-slowa .ow-translit { color: var(--przygaszony); font-style: italic; font-size: .82rem; }
-  #okno-slowa .ow-gloss { font-size: .9rem; margin-top: .15rem; }
-  #okno-slowa dl { display: grid; grid-template-columns: auto 1fr; gap: .2rem .7rem; margin: .5rem 0 0; }
-  #okno-slowa dt {
+  #word-popup .wp-lemma { color: var(--greek); font-weight: bold; }
+  #word-popup .wp-translit { color: var(--muted); font-style: italic; font-size: .82rem; }
+  #word-popup .wp-gloss { font-size: .9rem; margin-top: .15rem; }
+  #word-popup dl { display: grid; grid-template-columns: auto 1fr; gap: .2rem .7rem; margin: .5rem 0 0; }
+  #word-popup dt {
     font-size: .68rem; text-transform: uppercase; letter-spacing: .1em;
-    color: var(--przygaszony); padding-top: .15rem;
+    color: var(--muted); padding-top: .15rem;
   }
-  #okno-slowa dd { margin: 0; }
-  #okno-slowa dd a { color: var(--akcent); }
-  #okno-slowa .kod {
+  #word-popup dd { margin: 0; }
+  #word-popup dd a { color: var(--accent); }
+  #word-popup .code {
     display: inline-block; margin-left: .4rem; font-size: .74rem;
-    color: var(--zloto); font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    color: var(--gold); font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
   }
 
-  /* aparat NA28 przy bloku */
-  .aparat-bloku.na28 .ap-wpis {
+  /* NA28 apparatus at a block */
+  .apparatus-block.na28 .ap-entry {
     display: grid; grid-template-columns: 2.4rem 1fr; gap: .5rem;
-    padding: .3rem 0; border-bottom: 1px dotted var(--linia);
+    padding: .3rem 0; border-bottom: 1px dotted var(--line);
   }
-  .aparat-bloku.na28 .ap-wpis:last-child { border-bottom: none; }
-  .aparat-bloku.na28 .ap-nr {
-    text-align: right; font-size: .72rem; color: var(--zloto);
+  .apparatus-block.na28 .ap-entry:last-child { border-bottom: none; }
+  .apparatus-block.na28 .ap-nr {
+    text-align: right; font-size: .72rem; color: var(--gold);
     font-variant-numeric: tabular-nums; padding-top: .18rem;
   }
-  .aparat-bloku.na28 .ap-tresc { font-size: .86rem; line-height: 1.6; }
-  .aparat-bloku.na28 .ap-gr { color: var(--greka); }
-  .liczba-drobna { color: var(--zloto); letter-spacing: normal; }
+  .apparatus-block.na28 .ap-body { font-size: .86rem; line-height: 1.6; }
+  .apparatus-block.na28 .ap-gr { color: var(--greek); }
+  .count-small { color: var(--gold); letter-spacing: normal; }
 
-  .legenda {
+  .legend {
     font-size: .7rem; text-transform: none; letter-spacing: normal;
-    color: var(--przygaszony); margin-left: auto; display: inline-flex;
+    color: var(--muted); margin-left: auto; display: inline-flex;
     align-items: center; gap: .35rem;
   }
-  .legenda .probka {
+  .legend .swatch {
     width: .7rem; height: .7rem; border-radius: 50%;
-    background: var(--czerwien); display: inline-block;
+    background: var(--red); display: inline-block;
   }
-  .blok .przeklad {
-    font-style: italic; color: var(--przygaszony);
-    margin: 0 0 1.5rem; padding-left: 1.1rem; border-left: 2px solid var(--linia);
+  .block .translation {
+    font-style: italic; color: var(--muted);
+    margin: 0 0 1.5rem; padding-left: 1.1rem; border-left: 2px solid var(--line);
   }
-  .jednostka { margin-bottom: 1.7rem; max-width: 46rem; }
-  .fraza { margin: 0 0 .45rem; line-height: 1.6; }
-  .fraza b { color: var(--greka); font-weight: bold; font-size: 1.02rem; }
-  .fraza i { color: var(--przygaszony); font-weight: normal; }
-  .leksykon-bloku, .aparat-bloku {
-    background: var(--papier-2); border: 1px solid var(--linia);
+  .unit { margin-bottom: 1.7rem; max-width: 46rem; }
+  .phrase { margin: 0 0 .45rem; line-height: 1.6; }
+  .phrase b { color: var(--greek); font-weight: bold; font-size: 1.02rem; }
+  .phrase i { color: var(--muted); font-weight: normal; }
+  .lexicon-block, .apparatus-block {
+    background: var(--paper-2); border: 1px solid var(--line);
     border-radius: 2px; padding: .8rem 1.1rem; margin: 1.2rem 0 0; font-size: .9rem;
   }
-  .leksykon-bloku h4, .aparat-bloku h4 {
+  .lexicon-block h4, .apparatus-block h4 {
     font-size: .68rem; text-transform: uppercase; letter-spacing: .14em;
-    color: var(--przygaszony); margin: 0 0 .6rem; font-weight: normal;
+    color: var(--muted); margin: 0 0 .6rem; font-weight: normal;
   }
-  .leks-poz { display: grid; grid-template-columns: 9rem 1fr; gap: .15rem .9rem; margin-bottom: .5rem; }
-  .leks-poz:last-child { margin-bottom: 0; }
-  .leks-poz .lemat { color: var(--greka); font-weight: bold; }
-  .leks-poz .translit { color: var(--przygaszony); font-size: .82rem; font-style: italic; }
-  .leks-poz .gloss { line-height: 1.55; }
-  .leks-poz .miejsca { color: var(--zloto); font-size: .78rem; }
-  .aparat-bloku .nota { margin-bottom: .9rem; }
-  .aparat-bloku .nota:last-child { margin-bottom: 0; }
-  .aparat-bloku .nota-tytul { color: var(--greka); font-weight: bold; }
-  .aparat-bloku p { margin: .3rem 0; font-size: .9rem; }
+  .lex-item { display: grid; grid-template-columns: 9rem 1fr; gap: .15rem .9rem; margin-bottom: .5rem; }
+  .lex-item:last-child { margin-bottom: 0; }
+  .lex-item .lemma { color: var(--greek); font-weight: bold; }
+  .lex-item .translit { color: var(--muted); font-size: .82rem; font-style: italic; }
+  .lex-item .gloss { line-height: 1.55; }
+  .lex-item .places { color: var(--gold); font-size: .78rem; }
+  .apparatus-block .note { margin-bottom: .9rem; }
+  .apparatus-block .note:last-child { margin-bottom: 0; }
+  .apparatus-block .note-title { color: var(--greek); font-weight: bold; }
+  .apparatus-block p { margin: .3rem 0; font-size: .9rem; }
 
-  /* ---------------------------------------------------------- tabele, wyniki */
+  /* ---------------------------------------------------------- tables, results */
   table { border-collapse: collapse; width: 100%; font-size: .9rem; }
-  th, td { text-align: left; padding: .5rem .7rem; border-bottom: 1px solid var(--linia); vertical-align: top; }
+  th, td { text-align: left; padding: .5rem .7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font-size: .68rem; text-transform: uppercase; letter-spacing: .1em;
-       color: var(--przygaszony); font-weight: normal; }
-  td.lemat { color: var(--greka); font-weight: bold; white-space: nowrap; }
-  .relacja { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--zloto); }
-  .motywy { display: flex; gap: .4rem; flex-wrap: wrap; }
-  /* motyw → perykopy: żetony-linki do perykop dotkniętych danym motywem */
-  .motyw-perykopy {
+       color: var(--muted); font-weight: normal; }
+  td.lemma { color: var(--greek); font-weight: bold; white-space: nowrap; }
+  .relation { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--gold); }
+  .themes { display: flex; gap: .4rem; flex-wrap: wrap; }
+  /* theme -> pericopes: link chips to the pericopes touched by a theme */
+  .theme-pericopes {
     display: flex; flex-wrap: wrap; align-items: center; gap: .35rem;
     margin: .5rem 0 .2rem;
   }
-  .motyw-perykopy .etykieta {
+  .theme-pericopes .label {
     font-size: .7rem; text-transform: uppercase; letter-spacing: .08em;
-    color: var(--przygaszony); margin-right: .15rem;
+    color: var(--muted); margin-right: .15rem;
   }
-  a.perykopa-pigulka {
-    font-size: .78rem; color: var(--greka); text-decoration: none;
-    border: 1px solid var(--linia-mocna); background: var(--tlo);
+  a.pericope-pill {
+    font-size: .78rem; color: var(--greek); text-decoration: none;
+    border: 1px solid var(--line-strong); background: var(--bg);
     padding: .1rem .5rem; border-radius: 999px; white-space: nowrap;
   }
-  a.perykopa-pigulka:hover {
-    color: var(--akcent); border-color: var(--akcent); background: var(--akcent-jasny);
+  a.pericope-pill:hover {
+    color: var(--accent); border-color: var(--accent); background: var(--accent-soft);
   }
-  a.perykopa-pigulka .ile {
-    font-size: .66rem; color: var(--przygaszony); font-variant-numeric: tabular-nums;
+  a.pericope-pill .n {
+    font-size: .66rem; color: var(--muted); font-variant-numeric: tabular-nums;
   }
 
-  .wynik { padding: .8rem .9rem; border-bottom: 1px solid var(--linia); cursor: pointer; }
-  .wynik:hover { background: var(--papier); }
-  .wynik .gdzie { font-size: .78rem; color: var(--akcent); margin-bottom: .2rem; }
-  .wynik .snip { font-size: .9rem; color: var(--przygaszony); }
-  mark { background: var(--zloto); color: var(--papier); padding: 0 .1em; }
+  .hit { padding: .8rem .9rem; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .hit:hover { background: var(--paper); }
+  .hit .where { font-size: .78rem; color: var(--accent); margin-bottom: .2rem; }
+  .hit .snippet { font-size: .9rem; color: var(--muted); }
+  mark { background: var(--gold); color: var(--paper); padding: 0 .1em; }
 
   p { margin: 0 0 .85rem; }
-  .pusto { color: var(--przygaszony); font-style: italic; }
+  .empty { color: var(--muted); font-style: italic; }
 
-  /* ---------------------------------------------------------- responsywność */
+  /* ---------------------------------------------------------- responsiveness */
   @media (max-width: 1000px) {
     main { padding: 1.6rem 1.5rem 5rem; }
   }
   @media (max-width: 860px) {
-    /* na wąskim ekranie przyklejony zostaje tylko spis części — górny pasek
-       (który zawija się do kilku rzędów) przewija się razem z treścią */
+    /* on a narrow screen only the table of contents stays sticky — the top bar
+       (which wraps into several rows) scrolls with the content */
     html { scroll-padding-top: 3.2rem; }
-    header.gorny { position: static; }
-    .menu-boczne { display: block; }
-    .uklad { flex-direction: column; }
+    header.top { position: static; }
+    .side-menu { display: block; }
+    .layout { flex-direction: column; }
     aside {
       width: 100%; position: static; max-height: none; border-right: none;
-      border-bottom: 1px solid var(--linia); padding-bottom: 1rem;
+      border-bottom: 1px solid var(--line); padding-bottom: 1rem;
     }
-    aside.schowana { display: none; }
+    aside.hidden-list { display: none; }
     main { padding: 1.3rem 1.1rem 4rem; }
-    nav.spis { top: 0; margin-top: 1.2rem; }
-    section.czesc, .blok { scroll-margin-top: 3.2rem; }
-    h1.tytul { font-size: 1.7rem; }
-    /* tekst paralelny: greka nad przekładem, wspólny numer wersetu */
-    .paralela, .paralela.trojjezyczna {
+    nav.toc { top: 0; margin-top: 1.2rem; }
+    section.sec, .block { scroll-margin-top: 3.2rem; }
+    h1.title { font-size: 1.7rem; }
+    /* parallel text: Greek above the translation, shared verse number */
+    .parallel, .parallel.trilingual {
       grid-template-columns: 2.4rem minmax(0, 1fr);
     }
-    .paralela .glowka { display: none; }
-    .wiersz .gr { border-right: none; border-bottom: none; padding-bottom: .1rem; }
-    .wiersz .pl { grid-column: 2; padding-top: .1rem; padding-bottom: .1rem; }
-    .wiersz .la { grid-column: 2; border-left: none; padding-top: .1rem; }
-    .wiersz .nr { padding-top: .7rem; }
-    .legenda { margin-left: 0; flex-basis: 100%; }
+    .parallel .col-head { display: none; }
+    .row .gr { border-right: none; border-bottom: none; padding-bottom: .1rem; }
+    .row .pl { grid-column: 2; padding-top: .1rem; padding-bottom: .1rem; }
+    .row .la { grid-column: 2; border-left: none; padding-top: .1rem; }
+    .row .nr { padding-top: .7rem; }
+    .legend { margin-left: 0; flex-basis: 100%; }
     .il-nr { min-width: 1.7rem; }
-    .leks-poz { grid-template-columns: 1fr; gap: 0; }
-    /* długi żeton motywu (np. „oświecenie (φωτισμός)…") nie mieści się w jednej linii */
-    .motywy .pigulka { white-space: normal; }
+    .lex-item { grid-template-columns: 1fr; gap: 0; }
+    /* a long theme chip (e.g. „oświecenie (φωτισμός)…") does not fit on one line */
+    .themes .pill { white-space: normal; }
   }
   @media print {
-    header.gorny, aside, nav.spis { display: none; }
+    header.top, aside, nav.toc { display: none; }
     main { max-width: none; padding: 0; }
-    body { background: var(--papier); font-size: 11pt; }
+    body { background: var(--paper); font-size: 11pt; }
   }
+
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<header class="gorny">
-  <h1>Egzegeza Ewangelii św. Jana</h1>
-  <button class="przelacznik menu-boczne" id="menu">Perykopy ▾</button>
-  <input id="szukaj" type="search" placeholder="Szukaj w tekście, analizach i katenie…">
+<header class="top">
+  <h1 id="book-title"></h1>
+  <button class="toggle side-menu" id="menu">Perykopy ▾</button>
+  <input id="search" type="search" placeholder="Szukaj w tekście, analizach i katenie…">
   <nav>
-    <button data-widok="perykopy" class="akt">Perykopy</button>
-    <button data-widok="leksykon">Leksykon</button>
-    <button data-widok="motywy">Motywy</button>
-    <a class="przycisk-nav" href="czytaj.html" title="Tekst Ewangelii do czytania — z formatowaniem">Czytaj</a>
+    <button data-view="pericopes" class="active">Perykopy</button>
+    <button data-view="lexicon">Leksykon</button>
+    <button data-view="themes">Motywy</button>
+    <a class="nav-button" href="reader.html" title="Tekst do czytania — z formatowaniem">Czytaj</a>
   </nav>
-  <a class="gh-link pdf-link" href="egzegeza.pdf" target="_blank" rel="noopener"
+  <a class="gh-link pdf-link" id="dl-pdf" href="#" target="_blank" rel="noopener" hidden
      title="Pełny tekst w PDF" aria-label="Pełny tekst w PDF">
     <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -534,7 +537,7 @@
             fill="currentColor" stroke="none" font-family="sans-serif">PDF</text>
     </svg>
   </a>
-  <a class="gh-link pdf-link" href="egzegeza.epub" download
+  <a class="gh-link pdf-link" id="dl-epub" href="#" download hidden
      title="Pełny tekst w ePUB" aria-label="Pełny tekst w ePUB">
     <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -544,7 +547,7 @@
             fill="currentColor" stroke="none" font-family="sans-serif">ePUB</text>
     </svg>
   </a>
-  <a class="gh-link" href="https://github.com/placek/john" target="_blank" rel="noopener"
+  <a class="gh-link" id="gh-link" href="#" target="_blank" rel="noopener" hidden
      title="Repozytorium na GitHubie" aria-label="Repozytorium na GitHubie">
     <svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true">
       <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
@@ -552,96 +555,114 @@
   </a>
 </header>
 
-<div class="uklad">
-  <aside id="lista"></aside>
-  <main id="tresc"></main>
+<div class="layout">
+  <aside id="list"></aside>
+  <main id="content"></main>
 </div>
 
 <script>
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-let PERYKOPY = [], AKT = null, OBSERWATOR = null;
+let PERICOPES = [], ACTIVE_ID = null, OBSERVER = null;
+// Book facts from /api/book (book.toml): abbrev, names, chapters, repo, parts, downloads.
+let BOOK = {abbrev: '', exegesis_name: 'Egzegeza', name: '', chapters: 0, repo: '', parts: [], downloads: {}};
+let REF_RE = null;
 
 const esc = s => (s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
-// Tytuł perykopy to „Łacina (polskie tłumaczenie)": tłumaczenie wyszarzamy
-// i spychamy do osobnej linii, żeby tytuł łaciński był na pierwszym planie.
-function tytulHtml(t) {
+// Polish labels for the English enum values stored in the database.
+const STATUS_LABELS = {draft: 'szkic', in_progress: 'w opracowaniu',
+  complete: 'ukończona', needs_revision: 'do rewizji'};
+const RELATION_LABELS = {quotation: 'cytat', allusion: 'aluzja', typology: 'typologia',
+  parallel: 'paralela', contrast: 'kontrast', elaboration: 'rozwinięcie',
+  background: 'tło', compare: 'por.'};
+const NUMBER_WORDS = {2: 'dwie', 3: 'trzy', 4: 'cztery', 5: 'pięć'};
+
+// A pericope title is "Latin (Polish translation)": the translation is greyed
+// out and moved to its own line so that the Latin title stays in the foreground.
+function titleHtml(t) {
   const m = /^(.*?)\s+\(([^()]+)\)$/.exec(t || '');
   return m ? `${esc(m[1])} <span class="gloss">(${esc(m[2])})</span>` : esc(t);
 }
 
-// Skróty ksiąg Nowego Testamentu — decydują o środkowym panelu linku
-// biblijnego: NA28 (greka NT) dla NT, LXX+ (Septuaginta) dla ST.
-const KSIEGI_NT = new Set(['Mt', 'Mk', 'Łk', 'J', 'Dz', 'Rz', '1 Kor', '2 Kor',
+// New Testament book abbreviations — they decide the middle pane of the Bible
+// link: NA28 (Greek NT) for the NT, LXX+ (Septuagint) for the OT.
+const NT_BOOKS = new Set(['Mt', 'Mk', 'Łk', 'J', 'Dz', 'Rz', '1 Kor', '2 Kor',
   'Ga', 'Ef', 'Flp', 'Kol', '1 Tes', '2 Tes', '1 Tm', '2 Tm', 'Tt', 'Flm',
   'Hbr', 'Jk', '1 P', '2 P', '1 J', '2 J', '3 J', 'Jud', 'Ap']);
 
-// Zamienia adres biblijny (np. „Kpł 23,33-43", „J 1,1") na link do
-// deepbible.online z trzema panelami: PAU · NA28/LXX+ · NVUL. Księgę
-// odczytujemy jako wszystko poza ostatnim tokenem (rozdział,werset).
-function linkBiblii(adres, etykieta) {
-  const a = (adres ?? '').trim();
-  if (!a) return esc(etykieta ?? adres);
-  const ksiega = a.split(/\s+/).slice(0, -1).join(' ');
-  const srodek = KSIEGI_NT.has(ksiega) ? 'NA28' : 'LXX+';
-  // deepbible oczekuje w zakresach zwykłego dywizu, nie półpauzy „–"
+// Turns a Bible address (e.g. "Kpł 23,33-43", "J 1,1") into a deepbible.online
+// link with three panes: PAU · NA28/LXX+ · NVUL. The book is everything except
+// the last token (chapter,verse).
+function bibleLink(address, label) {
+  const a = (address ?? '').trim();
+  if (!a) return esc(label ?? address);
+  const book = a.split(/\s+/).slice(0, -1).join(' ');
+  const middle = NT_BOOKS.has(book) ? 'NA28' : 'LXX+';
+  // deepbible expects a plain hyphen in ranges, not an en dash
   const q = a.replace(/[–—]/g, '-');
   const url = 'https://deepbible.online/?pericopes=' +
-    encodeURIComponent(`${q}|PAU;${q}|${srodek};${q}|NVUL`);
-  return `<a class="link-biblii" href="${url}" target="_blank" rel="noopener">${esc(etykieta ?? a)}</a>`;
+    encodeURIComponent(`${q}|PAU;${q}|${middle};${q}|NVUL`);
+  return `<a class="bible-link" href="${url}" target="_blank" rel="noopener">${esc(label ?? a)}</a>`;
 }
 
-// „1,41; 3,16" (miejsca w leksykonie — sama para rozdział,werset z Ewangelii
-// Jana) → linki do deepbible, zachowując krótki zapis bez skrótu księgi.
-const linkMiejsca = m => (m || '').split(';').map(s => s.trim()).filter(Boolean)
-  .map(s => linkBiblii('J ' + s, s)).join('; ');
+// "1,41; 3,16" (places in the lexicon — a bare chapter,verse pair of this book)
+// -> deepbible links, keeping the short form without the book abbreviation.
+const placeLinks = m => (m || '').split(';').map(s => s.trim()).filter(Boolean)
+  .map(s => bibleLink(BOOK.abbrev + ' ' + s, s)).join('; ');
 
-// Pełny wykaz skrótów ksiąg (ST+NT) — kotwica dla wyłapywania adresów
-// w prozie. Dopasowanie wymaga po skrócie „rozdział,werset", więc ryzyko
-// fałszywych trafień jest znikome.
-const KSIEGI = ['Rdz', 'Wj', 'Kpł', 'Lb', 'Pwt', 'Joz', 'Sdz', 'Rt', '1 Sm', '2 Sm',
+// Full list of book abbreviations (OT + NT) — the anchor for catching addresses
+// in prose. A match needs "chapter,verse" after the abbreviation, so false
+// positives are negligible.
+const BOOKS = ['Rdz', 'Wj', 'Kpł', 'Lb', 'Pwt', 'Joz', 'Sdz', 'Rt', '1 Sm', '2 Sm',
   '1 Krl', '2 Krl', '1 Krn', '2 Krn', 'Ezd', 'Ne', 'Tb', 'Jdt', 'Est', '1 Mch', '2 Mch',
   'Hi', 'Ps', 'Prz', 'Koh', 'Pnp', 'Mdr', 'Syr', 'Iz', 'Jr', 'Lm', 'Ba', 'Ez', 'Dn',
   'Oz', 'Jl', 'Am', 'Ab', 'Jon', 'Mi', 'Na', 'Ha', 'So', 'Ag', 'Za', 'Ml',
   'Mt', 'Mk', 'Łk', 'J', 'Dz', 'Rz', '1 Kor', '2 Kor', 'Ga', 'Ef', 'Flp', 'Kol',
   '1 Tes', '2 Tes', '1 Tm', '2 Tm', 'Tt', 'Flm', 'Hbr', 'Jk', '1 P', '2 P',
   '1 J', '2 J', '3 J', 'Jud', 'Ap'];
-const REF_RE = new RegExp('(?<![\\p{L}\\d])(?:(' +
-  KSIEGI.slice().sort((a, b) => b.length - a.length).join('|') +
-  ')[ \\u00a0](\\d+(?:\\(\\d+\\))?,\\d+(?:[-–.]\\d+)*)' +      // 1=księga 2=adres
-  '|(ww?)\\.[ \\u00a0]?(\\d+(?:[-–]\\d+)?)' +                  // 3=w/ww 4=wersety
-  '|((?:2[01]|1\\d|[1-9]),\\d{1,3}(?:[-–.]\\d+)*))', 'gu');    // 5=goły adres (rozdz. 1–21)
 
-// Kontekst bieżącej perykopy (księga + rozdział) — do rozwinięcia
-// odsyłaczy typu „w. 11–12" na pełny adres. null poza widokiem perykopy.
-let KTX = null;
+// Built once the book is known: a bare "chapter,verse" address is recognised
+// only for chapters 1..BOOK.chapters.
+function buildRefRe() {
+  const chapters = Array.from({length: Math.max(BOOK.chapters, 1)}, (_, i) => String(i + 1))
+    .sort((a, b) => b.length - a.length || +b - +a).join('|');
+  REF_RE = new RegExp('(?<![\\p{L}\\d])(?:(' +
+    BOOKS.slice().sort((a, b) => b.length - a.length).join('|') +
+    ')[ \\u00a0](\\d+(?:\\(\\d+\\))?,\\d+(?:[-–.]\\d+)*)' +      // 1=book 2=address
+    '|(ww?)\\.[ \\u00a0]?(\\d+(?:[-–]\\d+)?)' +                  // 3=w/ww 4=verses
+    '|((?:' + chapters + '),\\d{1,3}(?:[-–.]\\d+)*))', 'gu');    // 5=bare address
+}
 
-// Zamienia adresy biblijne w gotowym HTML na linki, nie ruszając już
-// istniejących znaczników ani wnętrza linków. `ksiegaBazowa` (np. 'J')
-// włącza linkowanie gołych adresów „rozdział,werset" jako danej księgi —
-// używane tam, gdzie kontekst jest jednoznacznie Janowy (np. Motywy).
-function linkifyBiblii(html, ksiegaBazowa) {
-  let wLinku = 0;
+// Context of the current pericope (book + chapter) — used to expand references
+// such as "w. 11–12" to a full address. null outside the pericope view.
+let CTX = null;
+
+// Turns Bible addresses in ready HTML into links without touching existing tags
+// or the insides of links. `baseBook` (e.g. 'J') enables linking bare
+// "chapter,verse" addresses as that book — used where the context is
+// unambiguously this book (e.g. Themes).
+function linkifyRefs(html, baseBook) {
+  let inLink = 0;
   return html.split(/(<[^>]+>)/).map(seg => {
     if (seg.startsWith('<')) {
-      if (/^<a\b/i.test(seg)) wLinku++;
-      else if (/^<\/a>/i.test(seg)) wLinku = Math.max(0, wLinku - 1);
+      if (/^<a\b/i.test(seg)) inLink++;
+      else if (/^<\/a>/i.test(seg)) inLink = Math.max(0, inLink - 1);
       return seg;
     }
-    if (wLinku > 0) return seg;
-    return seg.replace(REF_RE, (m, ksiega, adres, w, wersety, goly) => {
-      if (ksiega) return linkBiblii(`${ksiega} ${adres}`, m);
-      if (w && KTX) return linkBiblii(`${KTX.book} ${KTX.chapter},${wersety}`, m);
-      if (goly && ksiegaBazowa) return linkBiblii(`${ksiegaBazowa} ${goly}`, m);
+    if (inLink > 0) return seg;
+    return seg.replace(REF_RE, (m, book, address, w, verses, bare) => {
+      if (book) return bibleLink(`${book} ${address}`, m);
+      if (w && CTX) return bibleLink(`${CTX.book} ${CTX.chapter},${verses}`, m);
+      if (bare && baseBook) return bibleLink(`${baseBook} ${bare}`, m);
       return m;
     });
   }).join('');
 }
 
-const mdRef = t => linkifyBiblii(md(t));
+const mdRef = t => linkifyRefs(md(t));
 
-// minimalny markdown: **pogrubienie**, *kursywa*, akapity
+// minimal markdown: **bold**, *italic*, paragraphs
 function md(t) {
   if (!t) return '';
   return esc(t)
@@ -650,305 +671,319 @@ function md(t) {
     .split(/\n\n+/).map(p => `<p>${p.replace(/\n/g, ' ')}</p>`).join('');
 }
 
-// Tryb statyczny (GitHub Pages): tools/export_site.py kopiuje ten plik z atrybutem
-// data-static na <html> i zastępuje API plikami JSON w katalogu api/.
-const STATYCZNA = document.documentElement.hasAttribute('data-static');
+// Static mode (GitHub Pages): src/export_site.py copies this file with a
+// data-static attribute on <html> and replaces the API with JSON files in api/.
+const STATIC = document.documentElement.hasAttribute('data-static');
 
-function statycznyAdres(url) {
-  const [sciezka, zapytanie] = url.split('?');
-  if (sciezka === '/api/intro') return 'api/intro.json';
-  if (sciezka === '/api/pericopes') return 'api/pericopes.json';
-  if (sciezka === '/api/pericope')
-    return 'api/pericope-' + new URLSearchParams(zapytanie).get('id') + '.json';
-  if (sciezka === '/api/lexicon') return 'api/lexicon.json';
-  if (sciezka === '/api/themes') return 'api/themes.json';
+function staticUrl(url) {
+  const [path, query] = url.split('?');
+  if (path === '/api/book') return 'api/book.json';
+  if (path === '/api/intro') return 'api/intro.json';
+  if (path === '/api/pericopes') return 'api/pericopes.json';
+  if (path === '/api/pericope')
+    return 'api/pericope-' + new URLSearchParams(query).get('id') + '.json';
+  if (path === '/api/lexicon') return 'api/lexicon.json';
+  if (path === '/api/themes') return 'api/themes.json';
   return url;
 }
 
-async function pobierz(url) {
-  const r = await fetch(STATYCZNA ? statycznyAdres(url) : url);
+async function fetchJson(url) {
+  const r = await fetch(STATIC ? staticUrl(url) : url);
   if (!r.ok) throw new Error('błąd serwera');
   return r.json();
 }
 
-// Wyszukiwanie w trybie statycznym: bez FTS5 — prosty indeks ładowany raz,
-// dopasowanie po podłańcuchu (grekę i „ł" wpisuj w pełnym zapisie, jak w FTS).
-let INDEKS = null;
-async function szukajStatycznie(q) {
-  if (!INDEKS) INDEKS = await pobierz('api/szukaj.json');
-  const igla = q.toLowerCase();
-  const wyniki = [];
-  for (const r of INDEKS) {
-    const poz = r.tekst.toLowerCase().indexOf(igla);
-    if (poz === -1) continue;
-    const od = Math.max(0, poz - 60);
-    const kres = Math.min(r.tekst.length, poz + igla.length + 60);
-    const snip = (od ? '…' : '') + esc(r.tekst.slice(od, poz)) +
-      '<mark>' + esc(r.tekst.slice(poz, poz + igla.length)) + '</mark>' +
-      esc(r.tekst.slice(poz + igla.length, kres)) + (kres < r.tekst.length ? '…' : '');
-    wyniki.push({pericope_id: r.pericope_id, pericope: r.pericope,
-                 where: r.where, snippet: snip, entity: r.entity});
-    if (wyniki.length >= 60) break;
+// Search in static mode: no FTS5 — a simple index loaded once, matched by
+// substring (type Greek and "ł" in full form, as with FTS).
+let SEARCH_INDEX = null;
+async function searchStatic(q) {
+  if (!SEARCH_INDEX) SEARCH_INDEX = await fetchJson('api/search.json');
+  const needle = q.toLowerCase();
+  const results = [];
+  for (const r of SEARCH_INDEX) {
+    const pos = r.text.toLowerCase().indexOf(needle);
+    if (pos === -1) continue;
+    const from = Math.max(0, pos - 60);
+    const to = Math.min(r.text.length, pos + needle.length + 60);
+    const snippet = (from ? '…' : '') + esc(r.text.slice(from, pos)) +
+      '<mark>' + esc(r.text.slice(pos, pos + needle.length)) + '</mark>' +
+      esc(r.text.slice(pos + needle.length, to)) + (to < r.text.length ? '…' : '');
+    results.push({pericope_id: r.pericope_id, pericope: r.pericope,
+                  where: r.where, snippet, entity: r.entity});
+    if (results.length >= 60) break;
   }
-  return wyniki;
+  return results;
 }
 
-// ---------- lista perykop ----------
-// Adres perykopy w URL (do dzielenia się): #J+1,1-14. Slug to siglum
-// ze spacjami zamienionymi na „+"; siglum jednoznacznie wskazuje perykopę.
-const slugP = p => (p.siglum || '').replace(/\s+/g, '+');
-const idzDo = id => { const p = PERYKOPY.find(x => x.id === id); if (p) location.hash = slugP(p); };
+// ---------- pericope list ----------
+// The pericope address in the URL (for sharing): #J+1,1-14. The slug is the
+// siglum with spaces turned into "+"; the siglum identifies the pericope.
+const slugOf = p => (p.siglum || '').replace(/\s+/g, '+');
+const goTo = id => { const p = PERICOPES.find(x => x.id === id); if (p) location.hash = slugOf(p); };
 
-function ustawWidokAktywny(widok) {
+function setActiveView(view) {
   $$('header nav button').forEach(x =>
-    x.classList.toggle('akt', x.dataset.widok === widok));
+    x.classList.toggle('active', x.dataset.view === view));
 }
 
-// Jedno źródło prawdy: hash w URL decyduje, co pokazać. Wywoływany przy
-// starcie i przy każdej zmianie hasha (także Wstecz/Dalej w przeglądarce).
+// One source of truth: the URL hash decides what to show. Called at startup
+// and on every hash change (also browser Back/Forward).
 async function router() {
   let h = location.hash.slice(1);
   try { h = decodeURIComponent(h); } catch (_) {}
   h = h.replace(/\+/g, ' ').trim();
-  if (/^(cz-|blok-)/.test(h)) return;   // kotwica sekcji w perykopie, nie trasa
-  if (h === 'leksykon') { ustawWidokAktywny('leksykon'); return pokazLeksykon(); }
-  if (h === 'motywy')   { ustawWidokAktywny('motywy');   return pokazMotywy(); }
-  // strona domyślna: Wprowadzenie (pusty hash lub #wprowadzenie)
+  if (/^(sec-|block-)/.test(h)) return;   // section anchor in a pericope, not a route
+  if (h === 'leksykon') { setActiveView('lexicon'); return showLexicon(); }
+  if (h === 'motywy')   { setActiveView('themes');  return showThemes(); }
+  // default page: the Introduction (empty hash or #wprowadzenie)
   if (!h || h === 'wprowadzenie') {
-    ustawWidokAktywny('perykopy');
+    setActiveView('pericopes');
     if (location.hash.slice(1) !== 'wprowadzenie')
       history.replaceState(null, '', '#wprowadzenie');
-    return pokazWprowadzenie();
+    return showIntro();
   }
-  const p = PERYKOPY.find(x => x.siglum === h);
-  ustawWidokAktywny('perykopy');
-  if (!p) { history.replaceState(null, '', '#wprowadzenie'); return pokazWprowadzenie(); }
-  if (location.hash.slice(1) !== slugP(p)) history.replaceState(null, '', '#' + slugP(p));
-  otworz(p.id);
+  const p = PERICOPES.find(x => x.siglum === h);
+  setActiveView('pericopes');
+  if (!p) { history.replaceState(null, '', '#wprowadzenie'); return showIntro(); }
+  if (location.hash.slice(1) !== slugOf(p)) history.replaceState(null, '', '#' + slugOf(p));
+  openPericope(p.id);
+}
+
+// Page title, downloads and repository link come from /api/book.
+function applyBook() {
+  document.title = BOOK.exegesis_name;
+  $('#book-title').textContent = BOOK.exegesis_name;
+  const link = (id, href) => { const a = $(id); if (href) { a.href = href; a.hidden = false; } };
+  link('#dl-pdf', BOOK.downloads.exegesis_pdf);
+  link('#dl-epub', BOOK.downloads.exegesis_epub);
+  link('#gh-link', BOOK.repo && 'https://github.com/' + BOOK.repo);
+  buildRefRe();
 }
 
 async function start() {
-  PERYKOPY = await pobierz('/api/pericopes');
-  rysujListe();
+  BOOK = {...BOOK, ...await fetchJson('/api/book')};
+  applyBook();
+  PERICOPES = await fetchJson('/api/pericopes');
+  renderList();
   window.addEventListener('hashchange', router);
   router();
 }
 
-function rysujListe() {
-  const wpisWprowadzenia = `
-    <div class="poz poz-intro ${AKT === null ? 'akt' : ''}" data-intro role="button" tabindex="0">
-      <span class="licz">❧</span>
+function renderList() {
+  const partNames = [...new Set(PERICOPES.map(p => p.part).filter(Boolean))];
+  const partsNote = NUMBER_WORDS[partNames.length] ? ` · ${NUMBER_WORDS[partNames.length]} części` : '';
+  const introEntry = `
+    <div class="entry entry-intro ${ACTIVE_ID === null ? 'active' : ''}" data-intro role="button" tabindex="0">
+      <span class="num">❧</span>
       <span>Wprowadzenie</span>
-      <small>autor · tekst · recepcja · dwie księgi</small>
+      <small>autor · tekst · recepcja${partsNote}</small>
     </div>`;
-  // dwie księgi czwartej Ewangelii: Księga Znaków (J 1–12) i Księga Męki (J 13–21)
-  const ksiega = p => ((p.chapter_start ?? +(p.siglum.match(/\s(\d+),/) || [])[1]) >= 13)
-    ? 'Księga Męki' : 'Księga Znaków';
-  let biezacaKsiega = null;
-  $('#lista').innerHTML = '<h2>Perykopy</h2>' + wpisWprowadzenia + PERYKOPY.map((p, i) => {
-    const naglowek = ksiega(p) !== biezacaKsiega
-      ? `<div class="ksiega">${biezacaKsiega = ksiega(p)}</div>` : '';
-    return naglowek + `
-    <div class="poz ${p.id === AKT ? 'akt' : ''}" data-id="${p.id}" role="button" tabindex="0">
-      <span class="licz">${i + 1}</span>
-      <span>${tytulHtml(p.title)}</span>
-      <small>${linkBiblii(p.siglum)}</small>
+  let currentPart = null;
+  $('#list').innerHTML = '<h2>Perykopy</h2>' + introEntry + PERICOPES.map((p, i) => {
+    const heading = p.part && p.part !== currentPart
+      ? `<div class="part-heading">${currentPart = p.part, esc(p.part)}</div>` : '';
+    return heading + `
+    <div class="entry ${p.id === ACTIVE_ID ? 'active' : ''}" data-id="${p.id}" role="button" tabindex="0">
+      <span class="num">${i + 1}</span>
+      <span>${titleHtml(p.title)}</span>
+      <small>${bibleLink(p.siglum)}</small>
     </div>`;
   }).join('');
-  // klik w wiersz otwiera perykopę (przez hash); klik w sam adres
-  // (link-biblii) prowadzi do deepbible i nie przełącza perykopy
-  $$('#lista .poz').forEach(el => {
-    const idz = () => ('intro' in el.dataset)
-      ? (location.hash = 'wprowadzenie') : idzDo(+el.dataset.id);
-    el.onclick = e => { if (!e.target.closest('.link-biblii')) idz(); };
-    el.onkeydown = e => { if (e.key === 'Enter') idz(); };
+  // a click on a row opens the pericope (via the hash); a click on the address
+  // itself (bible-link) goes to deepbible and does not switch the pericope
+  $$('#list .entry').forEach(el => {
+    const go = () => ('intro' in el.dataset)
+      ? (location.hash = 'wprowadzenie') : goTo(+el.dataset.id);
+    el.onclick = e => { if (!e.target.closest('.bible-link')) go(); };
+    el.onkeydown = e => { if (e.key === 'Enter') go(); };
   });
 }
 
-// ---------- pomocnicze: zakresy wersetów ----------
-const por = (a, b) => a[0] - b[0] || a[1] - b[1];          // porównanie (rozdział, werset)
-const wZakresie = (x, od, aż) => por(x, od) >= 0 && por(x, aż) <= 0;
+// ---------- helpers: verse ranges ----------
+const cmp = (a, b) => a[0] - b[0] || a[1] - b[1];          // compare (chapter, verse)
+const inRange = (x, from, to) => cmp(x, from) >= 0 && cmp(x, to) <= 0;
 
-function numerWersetu(h, v) {
+function verseNumber(h, v) {
   return h.chapter_start === h.chapter_end
     ? String(v.verse_num) : `${v.chapter},${v.verse_num}`;
 }
 
-// ---------- 1. tekst paralelny ----------
-// Greka w tekście perykopy idzie krojem ligaturowym. Serwer (app.py) oddaje ją
-// jako odcinki: lig=true to znaki zakodowane dla RGreekL — same w sobie łacińskie,
-// greckie dopiero pod tym krojem; lig=false to nawiasy edytorskie NA28, których
-// ten font nie ma (mapuje ( ) na przydechy), więc zostają w zwykłym kroju.
-// Bez odcinków (brak ../rgreekl) rysujemy zwykłą grekę Unicode.
-// RGreekL: glify „μο" (ǝ) i Ʈ mają w kroju ok. 0,3 / 0,24 em pustego miejsca po prawej,
-// co daje dziurę w słowie (np. μονογενοῦς). Kroju nie wolno modyfikować, więc skracamy
-// odstęp po tych glifach — te same liczby w czytaj.html i tools/export_typst.py.
-const LUZ = {'ǝ': '-.26em', 'Ʈ': '-.19em'};
-const ligTekst = t => [...t].map((z, i, a) => (z in LUZ && i < a.length - 1)
-  ? `<span style="margin-right:${LUZ[z]}">${esc(z)}</span>` : esc(z)).join('');
+// ---------- 1. parallel text ----------
+// Greek in the pericope text is set in the ligature typeface. The server
+// returns it as runs: lig=true are the characters encoded for RGreekL — Latin
+// in themselves, Greek only under that typeface; lig=false are NA28 editorial
+// brackets that this font lacks (it maps ( ) to breathings), so they stay in the
+// plain typeface. Without runs we draw plain Unicode Greek.
+// RGreekL: the glyphs "μο" (ǝ) and Ʈ carry about 0.3 / 0.24 em of empty space on
+// the right, which leaves a hole in the word (e.g. μονογενοῦς). The typeface must
+// not be modified, so we shorten the gap after these glyphs — the same numbers
+// in reader.html and src/export_typst.py.
+const TIGHTEN = {'ǝ': '-.26em', 'Ʈ': '-.19em'};
+const ligText = t => [...t].map((z, i, a) => (z in TIGHTEN && i < a.length - 1)
+  ? `<span style="margin-right:${TIGHTEN[z]}">${esc(z)}</span>` : esc(z)).join('');
 
-function grekaLigaturami(v) {
-  const odcinki = v.greek_rgreekl;
-  if (!odcinki || !odcinki.length) return esc(v.text_greek);
-  // słowa = ciągi między spacjami, nawet gdy przecinają odcinki (słowo + nawias
-  // edytorski); każde w nierozdzielnym <span class="gw">
-  const slowa = [[]];
-  for (const o of odcinki)
-    o.text.split(' ').forEach((czesc, i) => {
-      if (i) slowa.push([]);
-      if (czesc) slowa[slowa.length - 1].push(o.lig
-        ? `<span class="lig">${ligTekst(czesc)}</span>` : esc(czesc));
+function greekLigatures(v) {
+  const runs = v.greek_rgreekl;
+  if (!runs || !runs.length) return esc(v.text_greek);
+  // words = strings between spaces, even when they cross runs (word + editorial
+  // bracket); each in an unbreakable <span class="gw">
+  const words = [[]];
+  for (const o of runs)
+    o.text.split(' ').forEach((piece, i) => {
+      if (i) words.push([]);
+      if (piece) words[words.length - 1].push(o.lig
+        ? `<span class="lig">${ligText(piece)}</span>` : esc(piece));
     });
-  return slowa.filter(w => w.length)
+  return words.filter(w => w.length)
     .map(w => `<span class="gw">${w.join('')}</span>`).join(' ');
 }
 
-function czescTekst(d) {
+function textSection(d) {
   const h = d.head;
   if (!d.verses.length) return '';
-  const lacina = new Map((d.lacina || []).map(l => [l.chapter + ',' + l.verse, l.text]));
-  const jestLacina = lacina.size > 0;
-  let poprzedniRozdzial = null;
-  const wiersze = d.verses.map(v => {
-    let znacznik = '';
-    if (h.chapter_start !== h.chapter_end && v.chapter !== poprzedniRozdzial) {
-      znacznik = `<div class="rozdzial-znacznik">Rozdział ${v.chapter}</div>`;
-      poprzedniRozdzial = v.chapter;
+  const latin = new Map((d.latin || []).map(l => [l.chapter + ',' + l.verse, l.text]));
+  const hasLatin = latin.size > 0;
+  let prevChapter = null;
+  const rows = d.verses.map(v => {
+    let marker = '';
+    if (h.chapter_start !== h.chapter_end && v.chapter !== prevChapter) {
+      marker = `<div class="chapter-marker">Rozdział ${v.chapter}</div>`;
+      prevChapter = v.chapter;
     }
-    return znacznik + `
-      <div class="wiersz">
-        <div class="nr">${numerWersetu(h, v)}</div>
-        <div class="gr" lang="grc">${grekaLigaturami(v)}</div>
+    return marker + `
+      <div class="row">
+        <div class="nr">${verseNumber(h, v)}</div>
+        <div class="gr" lang="grc">${greekLigatures(v)}</div>
         <div class="pl">${esc(v.text_working_pl)}</div>
-        ${jestLacina ? `<div class="la" lang="la">${
-          esc(lacina.get(v.chapter + ',' + v.verse_num) || '')}</div>` : ''}
+        ${hasLatin ? `<div class="la" lang="la">${
+          esc(latin.get(v.chapter + ',' + v.verse_num) || '')}</div>` : ''}
       </div>`;
   }).join('');
   return `
-    <section class="czesc" id="cz-tekst">
-      <h2 class="naglowek-czesci">Tekst perykopy
-        <span class="liczba">${linkBiblii(`${h.abbrev_pl} ${h.chapter_start},${h.verse_start}–${
+    <section class="sec" id="sec-text">
+      <h2 class="sec-title">Tekst perykopy
+        <span class="count">${bibleLink(`${h.abbrev_pl} ${h.chapter_start},${h.verse_start}–${
           h.chapter_start === h.chapter_end ? h.verse_end : h.chapter_end + ',' + h.verse_end
         }`)} · ${d.verses.length} wersetów</span></h2>
-      <div class="paralela${jestLacina ? ' trojjezyczna' : ''}">
-        <div class="glowka"></div>
-        <div class="glowka">Tekst grecki — Nestle-Aland 28</div>
-        <div class="glowka">Przekład roboczy</div>
-        ${jestLacina ? '<div class="glowka">Wulgata</div>' : ''}
-        ${wiersze}
+      <div class="parallel${hasLatin ? ' trilingual' : ''}">
+        <div class="col-head"></div>
+        <div class="col-head">Tekst grecki — Nestle-Aland 28</div>
+        <div class="col-head">Przekład roboczy</div>
+        ${hasLatin ? '<div class="col-head">Wulgata</div>' : ''}
+        ${rows}
       </div>
     </section>`;
 }
 
 
-// ---------- 1b. tekst czytelniczy ----------
-// Greka NA28 słowo po słowie (interlinia) + warstwa `spans`: akapity, wiersze
-// poezji, mowy (Jezus czerwono, inni mówcy z tłem), cytaty ST (pogrubione,
-// z odsyłaczem), wtrącenia narratora (przygaszone). Bez spanów — nic nie rysujemy.
-function czescCzytanie(d) {
-  const slowa = d.interlinia || [], spany = d.spans || [];
-  if (!slowa.length || !spany.length) return '';
-  const kl = (c, v, p) => c * 1e7 + v * 1e4 + p;           // porządek kotwic
-  const wg = (rodzaj) => spany.filter(s => s.kind === rodzaj);
-  const poczatki = (rodzaj) => new Set(wg(rodzaj).map(s => kl(s.ch_from, s.v_from, s.pos_from)));
-  const akapity = poczatki('akapit'), strofy = poczatki('strofa');
-  const wiersze = wg('wiersz');
-  const zakresy = wg('mowa').concat(wg('cytat'), wg('komentarz'));
-  const h = d.head, wielerozdz = h.chapter_start !== h.chapter_end;
+// ---------- 1b. reading text ----------
+// NA28 Greek word by word (interlinear) + the `spans` layer: paragraphs, lines
+// of poetry, speeches (Jesus in red, other speakers with a tint), OT quotations
+// (bold, with a reference), narrator asides (muted). Without spans — nothing is drawn.
+function readingSection(d) {
+  const words = d.interlinear || [], spans = d.spans || [];
+  if (!words.length || !spans.length) return '';
+  const key = (c, v, p) => c * 1e7 + v * 1e4 + p;           // anchor order
+  const ofKind = kind => spans.filter(s => s.kind === kind);
+  const starts = kind => new Set(ofKind(kind).map(s => key(s.ch_from, s.v_from, s.pos_from)));
+  const paragraphs = starts('paragraph'), stanzas = starts('stanza');
+  const lines = ofKind('line');
+  const ranges = ofKind('speech').concat(ofKind('quotation'), ofKind('aside'));
+  const h = d.head, multiChapter = h.chapter_start !== h.chapter_end;
 
-  let html = '<p>', otwartaLinia = false, ostatniWers = null, ostatniaLinia = false;
-  const koniecLinii = new Set(wiersze.map(s => kl(s.ch_to, s.v_to, s.pos_to)));
-  const poczatekLinii = new Set(wiersze.map(s => kl(s.ch_from, s.v_from, s.pos_from)));
-  const refyPoCytacie = new Map();                          // klucz ostatniego słowa -> ref
-  for (const s of wg('cytat')) refyPoCytacie.set(kl(s.ch_to, s.v_to, s.pos_to), s.ref);
+  let html = '<p>', openLine = false, lastVerse = null;
+  const lineEnds = new Set(lines.map(s => key(s.ch_to, s.v_to, s.pos_to)));
+  const lineStarts = new Set(lines.map(s => key(s.ch_from, s.v_from, s.pos_from)));
+  const refsAfterQuote = new Map();                         // key of the last word -> ref
+  for (const s of ofKind('quotation')) refsAfterQuote.set(key(s.ch_to, s.v_to, s.pos_to), s.ref);
 
-  slowa.forEach((w, i) => {
-    const k = kl(w.chapter, w.verse, w.position);
-    const wersKlucz = w.chapter + ',' + w.verse;
-    if (i && akapity.has(k)) {
-      html += (otwartaLinia ? '</span>' : '') + '</p><p>'; otwartaLinia = false;
+  words.forEach((w, i) => {
+    const k = key(w.chapter, w.verse, w.position);
+    const verseKey = w.chapter + ',' + w.verse;
+    if (i && paragraphs.has(k)) {
+      html += (openLine ? '</span>' : '') + '</p><p>'; openLine = false;
     }
-    if (strofy.has(k)) html += (otwartaLinia ? '</span>' : '') + '<span class="strofa"></span>', otwartaLinia = false;
-    if (poczatekLinii.has(k) && !otwartaLinia) { html += '<span class="linia">'; otwartaLinia = true; }
-    if (wersKlucz !== ostatniWers) {
-      ostatniWers = wersKlucz;
-      const nowyRozdz = w.verse === 1 && wielerozdz;
-      html += `<sup class="nrw${nowyRozdz ? ' rozdz' : ''}">${
-        nowyRozdz ? w.chapter : numerWersetu(h, {chapter: w.chapter, verse_num: w.verse})}</sup>`;
+    if (stanzas.has(k)) html += (openLine ? '</span>' : '') + '<span class="stanza"></span>', openLine = false;
+    if (lineStarts.has(k) && !openLine) { html += '<span class="line">'; openLine = true; }
+    if (verseKey !== lastVerse) {
+      lastVerse = verseKey;
+      const newChapter = w.verse === 1 && multiChapter;
+      html += `<sup class="vnum${newChapter ? ' chap' : ''}">${
+        newChapter ? w.chapter : verseNumber(h, {chapter: w.chapter, verse_num: w.verse})}</sup>`;
     }
-    const aktywne = zakresy.filter(s =>
-      k >= kl(s.ch_from, s.v_from, s.pos_from) && k <= kl(s.ch_to, s.v_to, s.pos_to));
-    const kl_ = ['cw'];
-    const mowcy = aktywne.filter(s => s.kind === 'mowa').map(s => s.speaker);
-    if (mowcy.includes('Jezus') && !mowcy.some(m => m !== 'Jezus')) kl_.push('m-jezus');
-    else if (mowcy.length) kl_.push('m-inny');
-    if (aktywne.some(s => s.kind === 'cytat')) kl_.push('cyt');
-    if (aktywne.some(s => s.kind === 'komentarz')) kl_.push('kom');
-    const tytul = [...new Set(mowcy.concat(aktywne.filter(s => s.kind === 'cytat').map(s => s.ref)))]
+    const active = ranges.filter(s =>
+      k >= key(s.ch_from, s.v_from, s.pos_from) && k <= key(s.ch_to, s.v_to, s.pos_to));
+    const cls = ['rw'];
+    const speakers = active.filter(s => s.kind === 'speech').map(s => s.speaker);
+    if (speakers.includes('Jezus') && !speakers.some(m => m !== 'Jezus')) cls.push('s-jesus');
+    else if (speakers.length) cls.push('s-other');
+    if (active.some(s => s.kind === 'quotation')) cls.push('quot');
+    if (active.some(s => s.kind === 'aside')) cls.push('aside');
+    const tip = [...new Set(speakers.concat(active.filter(s => s.kind === 'quotation').map(s => s.ref)))]
       .filter(Boolean).join(' · ');
-    html += `<span class="${kl_.join(' ')}" lang="grc"${tytul ? ` title="${esc(tytul)}"` : ''}>${
-      zSiglami(w.text)}</span>`;
-    const ref = refyPoCytacie.get(k);
-    if (ref) html += `<sup class="ref-cyt">${esc(ref)}</sup>`;
-    if (koniecLinii.has(k) && otwartaLinia) { html += '</span>'; otwartaLinia = false; }
+    html += `<span class="${cls.join(' ')}" lang="grc"${tip ? ` title="${esc(tip)}"` : ''}>${
+      withSigla(w.text)}</span>`;
+    const ref = refsAfterQuote.get(k);
+    if (ref) html += `<sup class="quot-ref">${esc(ref)}</sup>`;
+    if (lineEnds.has(k) && openLine) { html += '</span>'; openLine = false; }
     else html += ' ';
   });
-  html += (otwartaLinia ? '</span>' : '') + '</p>';
+  html += (openLine ? '</span>' : '') + '</p>';
 
-  const mowyInne = wg('mowa').some(s => s.speaker !== 'Jezus');
+  const otherSpeakers = ofKind('speech').some(s => s.speaker !== 'Jezus');
   return `
-    <section class="czesc" id="cz-czytanie">
-      <h2 class="naglowek-czesci">Tekst do czytania
-        <span class="liczba">akapity · mowy · cytaty ze Starego Testamentu</span></h2>
-      <div class="czytanie">
-        <div class="legenda-czyt">
-          <span><i style="background:var(--czerwien)"></i>słowa Jezusa</span>
-          ${mowyInne ? '<span><i style="background:var(--lacina)"></i>inni mówcy (nazwisko w dymku)</span>' : ''}
-          ${wg('cytat').length ? '<span><b>pogrubienie</b> — cytat ze Starego Testamentu</span>' : ''}
-          ${wg('komentarz').length ? '<span style="opacity:.72">wtrącenie narratora</span>' : ''}
+    <section class="sec" id="sec-reading">
+      <h2 class="sec-title">Tekst do czytania
+        <span class="count">akapity · mowy · cytaty ze Starego Testamentu</span></h2>
+      <div class="reading">
+        <div class="reading-legend">
+          <span><i style="background:var(--red)"></i>słowa Jezusa</span>
+          ${otherSpeakers ? '<span><i style="background:var(--latin)"></i>inni mówcy (nazwisko w dymku)</span>' : ''}
+          ${ofKind('quotation').length ? '<span><b>pogrubienie</b> — cytat ze Starego Testamentu</span>' : ''}
+          ${ofKind('aside').length ? '<span style="opacity:.72">wtrącenie narratora</span>' : ''}
         </div>
         ${html}
       </div>
     </section>`;
 }
 
-// ---------- 2. komentarz ----------
-function czescKomentarz(d) {
-  const struktura = d.sections.find(s => s.title === 'Struktura całości');
-  const glowne = d.sections.filter(s => !s.parent_id &&
-    !['filologia', 'patrystyka', 'nota'].includes(s.section_type));
-  if (!struktura && !glowne.length) return '';
-  const sekcja = s => `
-    <div class="sekcja ${s.section_type === 'zakonczenie' ? 'zakonczenie-czesc' : ''}
-                        ${s.section_type === 'nota' ? 'nota-warsztatowa' : ''}">
+// ---------- 2. commentary ----------
+function commentarySection(d) {
+  const structure = d.sections.find(s => s.title === 'Struktura całości');
+  const main = d.sections.filter(s => !s.parent_id &&
+    !['philology', 'patristics', 'note'].includes(s.section_type));
+  if (!structure && !main.length) return '';
+  const section = s => `
+    <div class="section ${s.section_type === 'conclusion' ? 'conclusion' : ''}
+                        ${s.section_type === 'note' ? 'workshop-note' : ''}">
       <h3>${esc(s.title)}</h3>
       ${mdRef(s.body_md)}
       ${d.sections.filter(c => c.parent_id === s.id).map(c => `
-        <div class="podsekcja"><h4>${esc(c.title)}</h4>${mdRef(c.body_md)}</div>`).join('')}
+        <div class="subsection"><h4>${esc(c.title)}</h4>${mdRef(c.body_md)}</div>`).join('')}
     </div>`;
   return `
-    <section class="czesc" id="cz-komentarz">
-      <h2 class="naglowek-czesci">Komentarz</h2>
-      <div class="proza">
-        ${struktura ? `<div class="sekcja"><h3>${esc(struktura.title)}</h3>${mdRef(struktura.body_md)}</div>` : ''}
-        ${glowne.map(sekcja).join('')}
+    <section class="sec" id="sec-commentary">
+      <h2 class="sec-title">Komentarz</h2>
+      <div class="prose">
+        ${structure ? `<div class="section"><h3>${esc(structure.title)}</h3>${mdRef(structure.body_md)}</div>` : ''}
+        ${main.map(section).join('')}
       </div>
     </section>`;
 }
 
-// ---------- ojcowie Kościoła: katena wpleciona w bloki analizy ----------
-// Każdy głos patrystyczny wisi na etykiecie bloku (pc.block_id → cb.label),
-// więc renderujemy go wprost pod odpowiednim blokiem, nie w osobnej sekcji.
-function ojcowieBloku(d, b) {
-  const glosy = (d.catena || []).filter(c => c.label === b.label);
-  if (!glosy.length) return '';
+// ---------- Church Fathers: the catena woven into the analysis blocks ----------
+// Every patristic voice hangs on a block label (pc.block_id -> cb.label), so
+// we render it directly under the matching block, not in a separate section.
+function blockFathers(d, b) {
+  const voices = (d.catena || []).filter(c => c.label === b.label);
+  if (!voices.length) return '';
   return `
-    <div class="ojcowie-bloku">
-      <h4 class="ojcowie-glowka">Ojcowie Kościoła <span class="liczba-drobna">${glosy.length}</span></h4>
-      ${glosy.map(c => `
-        <div class="ojciec">
-          <div class="naglowek">
-            <span class="autor">${esc(c.author)}</span>
+    <div class="block-fathers">
+      <h4 class="fathers-head">Ojcowie Kościoła <span class="count-small">${voices.length}</span></h4>
+      ${voices.map(c => `
+        <div class="father">
+          <div class="head">
+            <span class="author">${esc(c.author)}</span>
             <span class="locus">${esc(c.title_pl || c.work_title || '')}${
               c.locus ? ', ' + esc(c.locus) : ''}</span>
           </div>
@@ -957,114 +992,114 @@ function ojcowieBloku(d, b) {
     </div>`;
 }
 
-// ---------- 3. analiza wers po wersie ----------
-function leksykonBloku(d, b) {
-  const od = [b.chapter_start, b.verse_start], az = [b.chapter_end, b.verse_end];
-  // Gdy blok ma interlinię, znaczenia słów żyją w dymkach interlinii —
-  // nie dublujemy ich osobną listą pod komentarzem. Lista zostaje tylko
-  // jako awaryjny widok dla bloków bez interlinii.
-  if ((d.interlinia || []).some(w => wZakresie([w.chapter, w.verse], od, az))) return '';
-  const wybrane = (d.lexemes || []).filter(l => wZakresie([l.chapter, l.verse_num], od, az));
-  if (!wybrane.length) return '';
-  const wg = new Map();
-  for (const l of wybrane) {
-    if (!wg.has(l.lemma)) wg.set(l.lemma, {...l, miejsca: []});
-    wg.get(l.lemma).miejsca.push(
+// ---------- 3. verse-by-verse analysis ----------
+function blockLexicon(d, b) {
+  const from = [b.chapter_start, b.verse_start], to = [b.chapter_end, b.verse_end];
+  // When a block has an interlinear, the word meanings live in its popups —
+  // we do not duplicate them in a separate list under the commentary. The list
+  // remains only as a fallback view for blocks without an interlinear.
+  if ((d.interlinear || []).some(w => inRange([w.chapter, w.verse], from, to))) return '';
+  const picked = (d.lexemes || []).filter(l => inRange([l.chapter, l.verse_num], from, to));
+  if (!picked.length) return '';
+  const byLemma = new Map();
+  for (const l of picked) {
+    if (!byLemma.has(l.lemma)) byLemma.set(l.lemma, {...l, places: []});
+    byLemma.get(l.lemma).places.push(
       `${l.verse_num}${l.form_in_text && l.form_in_text !== l.lemma ? ' ' + l.form_in_text : ''}`);
   }
   return `
-    <div class="leksykon-bloku">
+    <div class="lexicon-block">
       <h4>Leksykon</h4>
-      ${[...wg.values()].map(l => `
-        <div class="leks-poz">
+      ${[...byLemma.values()].map(l => `
+        <div class="lex-item">
           <div>
-            <div class="lemat" lang="grc">${esc(l.lemma)}</div>
+            <div class="lemma" lang="grc">${esc(l.lemma)}</div>
             <div class="translit">${esc(l.translit || '')}</div>
           </div>
           <div>
             <div class="gloss">${esc(l.gloss_pl || '')}</div>
-            <div class="miejsca">w. ${esc(l.miejsca.join(' · '))}</div>
+            <div class="places">w. ${esc(l.places.join(' · '))}</div>
           </div>
         </div>`).join('')}
     </div>`;
 }
 
-// ---------- morfologia: kod dziesięcioznakowy (MorphGNT) po polsku ----------
-const MORF = {
-  czesc:  {n:'rzeczownik', v:'czasownik', a:'przymiotnik', d:'przysłówek',
-           c:'spójnik', p:'przyimek', x:'partykuła', i:'wykrzyknik', m:'liczebnik'},
-  zaimek: {a:'rodzajnik', d:'zaimek wskazujący', i:'zaimek pytajny/nieokreślony',
-           p:'zaimek osobowy', r:'zaimek względny', s:'zaimek dzierżawczy'},
-  osoba:  {1:'1. osoba', 2:'2. osoba', 3:'3. osoba'},
-  czas:   {p:'praesens', i:'imperfectum', f:'futurum', a:'aoryst',
-           x:'perfectum', y:'plusquamperfectum'},
-  strona: {a:'strona czynna', m:'medium', p:'strona bierna'},
-  tryb:   {i:'tryb oznajmujący', d:'tryb rozkazujący', s:'coniunctivus',
-           o:'optativus', n:'bezokolicznik', p:'imiesłów'},
-  przyp:  {n:'mianownik', g:'dopełniacz', d:'celownik', a:'biernik', v:'wołacz'},
-  liczba: {s:'liczba pojedyncza', p:'liczba mnoga'},
-  rodzaj: {m:'rodzaj męski', f:'rodzaj żeński', n:'rodzaj nijaki'},
-  stopien:{c:'stopień wyższy', s:'stopień najwyższy'},
+// ---------- morphology: the ten-character code (MorphGNT) in Polish ----------
+const MORPH = {
+  pos:     {n:'rzeczownik', v:'czasownik', a:'przymiotnik', d:'przysłówek',
+            c:'spójnik', p:'przyimek', x:'partykuła', i:'wykrzyknik', m:'liczebnik'},
+  pronoun: {a:'rodzajnik', d:'zaimek wskazujący', i:'zaimek pytajny/nieokreślony',
+            p:'zaimek osobowy', r:'zaimek względny', s:'zaimek dzierżawczy'},
+  person:  {1:'1. osoba', 2:'2. osoba', 3:'3. osoba'},
+  tense:   {p:'praesens', i:'imperfectum', f:'futurum', a:'aoryst',
+            x:'perfectum', y:'plusquamperfectum'},
+  voice:   {a:'strona czynna', m:'medium', p:'strona bierna'},
+  mood:    {i:'tryb oznajmujący', d:'tryb rozkazujący', s:'coniunctivus',
+            o:'optativus', n:'bezokolicznik', p:'imiesłów'},
+  grCase:  {n:'mianownik', g:'dopełniacz', d:'celownik', a:'biernik', v:'wołacz'},
+  number:  {s:'liczba pojedyncza', p:'liczba mnoga'},
+  gender:  {m:'rodzaj męski', f:'rodzaj żeński', n:'rodzaj nijaki'},
+  degree:  {c:'stopień wyższy', s:'stopień najwyższy'},
 };
 
-function opiszMorfologie(kod) {
-  if (!kod) return '';
-  const z = i => { const c = kod[i]; return c && c !== '-' ? c : null; };
-  const cz = [];
-  if (z(0) === 'r') cz.push(MORF.zaimek[z(1)] || 'zaimek');
-  else if (z(0)) cz.push(MORF.czesc[z(0)] || z(0));
-  cz.push(MORF.osoba[z(2)], MORF.czas[z(3)], MORF.strona[z(4)], MORF.tryb[z(5)],
-          MORF.przyp[z(6)], MORF.liczba[z(7)], MORF.rodzaj[z(8)], MORF.stopien[z(9)]);
-  return cz.filter(Boolean).join(' · ');
+function describeMorphology(code) {
+  if (!code) return '';
+  const at = i => { const c = code[i]; return c && c !== '-' ? c : null; };
+  const parts = [];
+  if (at(0) === 'r') parts.push(MORPH.pronoun[at(1)] || 'zaimek');
+  else if (at(0)) parts.push(MORPH.pos[at(0)] || at(0));
+  parts.push(MORPH.person[at(2)], MORPH.tense[at(3)], MORPH.voice[at(4)], MORPH.mood[at(5)],
+             MORPH.grCase[at(6)], MORPH.number[at(7)], MORPH.gender[at(8)], MORPH.degree[at(9)]);
+  return parts.filter(Boolean).join(' · ');
 }
 
-// znaki aparatu NA28 wplecione w tekst grecki (°, ⸀, ⸂, ⸆ …)
+// NA28 apparatus signs woven into the Greek text (°, ⸀, ⸂, ⸆ …)
 const SIGLA = /([°˸⸀-⸟][¹²³]?)/g;
-const zSiglami = t => esc(t).replace(SIGLA, '<span class="sigla">$1</span>');
-const wSiglach = h => h.replace(SIGLA, '<span class="sigla">$1</span>');
+const withSigla = t => esc(t).replace(SIGLA, '<span class="sigla">$1</span>');
+const htmlSigla = h => h.replace(SIGLA, '<span class="sigla">$1</span>');
 
-// Dopasowanie hasła słownikowego (leksemu) do słowa interlinii po znormalizowanej
-// formie greckiej: bez wielkości liter, akcentów, przydechów, joty subskrybowanej,
-// interpunkcji i znaków aparatu; sigma końcowa = zwykła. Forma leksemu bywa frazą
-// (np. „ὁ λόγος", „ἐν ἀρχῇ") — bierzemy wyraz główny, czyli ostatni token.
-const greckaBaza = s => (s || '').toLowerCase().normalize('NFD')
+// Matching a dictionary entry (lexeme) to an interlinear word by normalised
+// Greek form: no case, accents, breathings, iota subscript, punctuation or
+// apparatus signs; final sigma = plain sigma. A lexeme form can be a phrase
+// (e.g. "ὁ λόγος", "ἐν ἀρχῇ") — we take the head word, i.e. the last token.
+const greekBase = s => (s || '').toLowerCase().normalize('NFD')
   .replace(/[̀-ͯ]/g, '').replace(/ς/g, 'σ').replace(/[^α-ω]/g, '');
-const formaCelu = f => greckaBaza((f || '').trim().split(/\s+/).pop());
+const targetForm = f => greekBase((f || '').trim().split(/\s+/).pop());
 
-// interlinia grecko-polska dla wersetów bloku; `red` znaczy słowa Jezusa
-function interliniaBloku(d, b) {
-  const od = [b.chapter_start, b.verse_start], az = [b.chapter_end, b.verse_end];
-  const slowa = (d.interlinia || []).filter(w => wZakresie([w.chapter, w.verse], od, az));
-  if (!slowa.length) return '';
-  // indeks leksemów tej perykopy po (rozdział, werset, znormalizowana forma) —
-  // pozwala dołożyć hasło słownikowe do dymka właściwego słowa interlinii
-  const leks = new Map();
+// Greek-Polish interlinear for the verses of a block; `red` means words of Jesus
+function blockInterlinear(d, b) {
+  const from = [b.chapter_start, b.verse_start], to = [b.chapter_end, b.verse_end];
+  const words = (d.interlinear || []).filter(w => inRange([w.chapter, w.verse], from, to));
+  if (!words.length) return '';
+  // index of this pericope's lexemes by (chapter, verse, normalised form) —
+  // lets us add the dictionary entry to the popup of the right interlinear word
+  const lexemes = new Map();
   for (const l of (d.lexemes || []))
-    leks.set(l.chapter + ',' + l.verse_num + ',' + formaCelu(l.form_in_text), l);
-  const wersety = new Map();
-  for (const w of slowa) {
-    const klucz = w.chapter + ',' + w.verse;
-    if (!wersety.has(klucz)) wersety.set(klucz, []);
-    wersety.get(klucz).push(w);
+    lexemes.set(l.chapter + ',' + l.verse_num + ',' + targetForm(l.form_in_text), l);
+  const verses = new Map();
+  for (const w of words) {
+    const key = w.chapter + ',' + w.verse;
+    if (!verses.has(key)) verses.set(key, []);
+    verses.get(key).push(w);
   }
-  const opis = (w, l) => [w.strong ? 'Strong ' + w.strong : '',
-    opiszMorfologie(w.morphology), l && l.gloss_pl].filter(Boolean).join(' · ');
-  return `<div class="interlinia">
-    ${[...wersety.entries()].map(([klucz, ws]) => {
-      const [ch, v] = klucz.split(',').map(Number);
-      return `<div class="il-werset">
-        <span class="il-nr">${numerWersetu(d.head, {chapter: ch, verse_num: v})}</span>
+  const describe = (w, l) => [w.strong ? 'Strong ' + w.strong : '',
+    describeMorphology(w.morphology), l && l.gloss_pl].filter(Boolean).join(' · ');
+  return `<div class="interlinear">
+    ${[...verses.entries()].map(([key, ws]) => {
+      const [ch, v] = key.split(',').map(Number);
+      return `<div class="il-verse">
+        <span class="il-nr">${verseNumber(d.head, {chapter: ch, verse_num: v})}</span>
         ${ws.map(w => {
-          const l = leks.get(w.chapter + ',' + w.verse + ',' + greckaBaza(w.text));
-          return `<span class="il-slowo${w.red ? ' mowa' : ''}${l ? ' ma-leksykon' : ''}"
-            title="${esc(opis(w, l))}"
+          const l = lexemes.get(w.chapter + ',' + w.verse + ',' + greekBase(w.text));
+          return `<span class="il-word${w.red ? ' speech' : ''}${l ? ' has-lexicon' : ''}"
+            title="${esc(describe(w, l))}"
             data-gr="${esc(w.text)}" data-pl="${esc(w.translation || '')}"
-            data-strong="${esc(w.strong || '')}" data-morf="${esc(w.morphology || '')}"
-            data-lemat="${esc(l ? l.lemma : '')}"
+            data-strong="${esc(w.strong || '')}" data-morph="${esc(w.morphology || '')}"
+            data-lemma="${esc(l ? l.lemma : '')}"
             data-translit="${esc(l && l.translit || '')}" data-gloss="${esc(l && l.gloss_pl || '')}"
             tabindex="0">
-          <span class="gr" lang="grc">${zSiglami(w.text)}</span>
-          <span class="pl${!w.translation || w.translation === '-' ? ' brak' : ''}">${
+          <span class="gr" lang="grc">${withSigla(w.text)}</span>
+          <span class="pl${!w.translation || w.translation === '-' ? ' missing' : ''}">${
             esc(w.translation || '–')}</span>
         </span>`;
         }).join('')}
@@ -1073,283 +1108,284 @@ function interliniaBloku(d, b) {
   </div>`;
 }
 
-// aparat krytyczny NA28 z bazy źródłowej, przypisany do wersetów bloku
-function aparatNA28Bloku(d, b) {
-  const od = [b.chapter_start, b.verse_start], az = [b.chapter_end, b.verse_end];
-  const wpisy = (d.aparat || []).filter(a => wZakresie([a.chapter, a.verse], od, az));
-  if (!wpisy.length) return '';
+// NA28 critical apparatus from the source database, attached to the block's verses
+function blockNA28Apparatus(d, b) {
+  const from = [b.chapter_start, b.verse_start], to = [b.chapter_end, b.verse_end];
+  const entries = (d.apparatus || []).filter(a => inRange([a.chapter, a.verse], from, to));
+  if (!entries.length) return '';
   return `
-    <div class="aparat-bloku na28">
-      <h4>Aparat NA28 <span class="liczba-drobna">${wpisy.length}</span></h4>
-      ${wpisy.map(a => `<div class="ap-wpis">
-        <span class="ap-nr">${numerWersetu(d.head, {chapter: a.chapter, verse_num: a.verse})}</span>
-        <span class="ap-tresc">${wSiglach(a.text)}</span>
+    <div class="apparatus-block na28">
+      <h4>Aparat NA28 <span class="count-small">${entries.length}</span></h4>
+      ${entries.map(a => `<div class="ap-entry">
+        <span class="ap-nr">${verseNumber(d.head, {chapter: a.chapter, verse_num: a.verse})}</span>
+        <span class="ap-body">${htmlSigla(a.text)}</span>
       </div>`).join('')}
     </div>`;
 }
 
-function aparatBloku(d, b) {
-  const od = [b.chapter_start, b.verse_start], az = [b.chapter_end, b.verse_end];
-  const noty = d.textual.filter(t => wZakresie([t.chapter, t.verse_num], od, az));
-  if (!noty.length) return '';
+function blockTextualNotes(d, b) {
+  const from = [b.chapter_start, b.verse_start], to = [b.chapter_end, b.verse_end];
+  const notes = d.textual.filter(t => inRange([t.chapter, t.verse_num], from, to));
+  if (!notes.length) return '';
   return `
-    <div class="aparat-bloku">
+    <div class="apparatus-block">
       <h4>Aparat krytyczny</h4>
-      ${noty.map(t => `
-        <div class="nota">
-          <span class="nota-tytul" lang="grc">${esc(t.lemma_text)}</span>
-          <span class="pigulka">w. ${t.verse_num} · ${esc(t.issue)}</span>
+      ${notes.map(t => `
+        <div class="note">
+          <span class="note-title" lang="grc">${esc(t.lemma_text)}</span>
+          <span class="pill">w. ${t.verse_num} · ${esc(t.issue)}</span>
           ${mdRef(t.readings_md)}${mdRef(t.assessment_md)}
         </div>`).join('')}
     </div>`;
 }
 
-function czescAnaliza(d) {
+function analysisSection(d) {
   if (!d.blocks.length) return '';
-  const jestInterlinia = (d.interlinia || []).length > 0;
-  const wstepOjcowie = d.sections.find(s => s.section_type === 'patrystyka' && !s.parent_id);
+  const hasInterlinear = (d.interlinear || []).length > 0;
+  const fathersIntro = d.sections.find(s => s.section_type === 'patristics' && !s.parent_id);
   return `
-    <section class="czesc" id="cz-analiza">
-      <h2 class="naglowek-czesci">Analiza wers po wersie
-        <span class="liczba">${d.blocks.length} bloków · ${d.units.length} jednostek${
+    <section class="sec" id="sec-analysis">
+      <h2 class="sec-title">Analiza wers po wersie
+        <span class="count">${d.blocks.length} bloków · ${d.units.length} jednostek${
           d.catena.length ? ' · ' + d.catena.length + ' głosów Ojców' : ''}</span>
-        ${jestInterlinia ? '<span class="legenda"><i class="probka"></i>słowa Jezusa</span>' : ''}</h2>
-      ${wstepOjcowie?.body_md ? `<div class="proza ojcowie-wstep"><p>${linkifyBiblii(esc(wstepOjcowie.body_md))}</p></div>` : ''}
+        ${hasInterlinear ? '<span class="legend"><i class="swatch"></i>słowa Jezusa</span>' : ''}</h2>
+      ${fathersIntro?.body_md ? `<div class="prose fathers-intro"><p>${linkifyRefs(esc(fathersIntro.body_md))}</p></div>` : ''}
       ${d.blocks.map(b => `
-        <div class="blok" id="blok-${b.id}">
-          <div class="blok-glowka"><h3>${esc(b.label)}</h3></div>
-          ${interliniaBloku(d, b) || `<div class="grecki" lang="grc">${esc(b.greek_text)}</div>`}
-          <p class="przeklad">${esc(b.working_translation_pl)}</p>
+        <div class="block" id="block-${b.id}">
+          <div class="block-head"><h3>${esc(b.label)}</h3></div>
+          ${blockInterlinear(d, b) || `<div class="greek-text" lang="grc">${esc(b.greek_text)}</div>`}
+          <p class="translation">${esc(b.working_translation_pl)}</p>
           ${d.units.filter(u => u.block_id === b.id).map(u => `
-            <div class="jednostka">
-              ${u.phrase_greek ? `<p class="fraza"><b lang="grc">${esc(u.phrase_greek)}</b>${
+            <div class="unit">
+              ${u.phrase_greek ? `<p class="phrase"><b lang="grc">${esc(u.phrase_greek)}</b>${
                 u.phrase_translation_pl ? ` <i>— ${esc(u.phrase_translation_pl)}</i>` : ''}</p>` : ''}
               ${mdRef(u.body_md)}
             </div>`).join('')}
-          ${ojcowieBloku(d, b)}
-          ${leksykonBloku(d, b)}
-          ${aparatNA28Bloku(d, b)}
-          ${aparatBloku(d, b)}
+          ${blockFathers(d, b)}
+          ${blockLexicon(d, b)}
+          ${blockNA28Apparatus(d, b)}
+          ${blockTextualNotes(d, b)}
         </div>`).join('')}
     </section>`;
 }
 
-// ---------- 4. odniesienia i motywy ----------
-function czescOdniesienia(d) {
+// ---------- 4. references and themes ----------
+function referencesSection(d) {
   if (!d.refs.length && !d.themes.length) return '';
   return `
-    <section class="czesc" id="cz-odniesienia">
-      <h2 class="naglowek-czesci">Odniesienia i motywy
-        <span class="liczba">${d.refs.length} odniesień</span></h2>
+    <section class="sec" id="sec-references">
+      <h2 class="sec-title">Odniesienia i motywy
+        <span class="count">${d.refs.length} odniesień</span></h2>
       ${d.refs.length ? `<table>
         <tr><th>Miejsce</th><th>Relacja</th><th>Uwaga</th></tr>
         ${d.refs.map(r => `<tr>
-          <td class="lemat">${linkBiblii(r.target_label)}</td>
-          <td class="relacja">${esc(r.relation)}</td>
-          <td>${linkifyBiblii(esc(r.note_md || ''))}</td></tr>`).join('')}
+          <td class="lemma">${bibleLink(r.target_label)}</td>
+          <td class="relation">${esc(RELATION_LABELS[r.relation] || r.relation)}</td>
+          <td>${linkifyRefs(esc(r.note_md || ''))}</td></tr>`).join('')}
         </table>` : ''}
-      ${d.themes.length ? `<div class="motywy" style="margin-top:1.2rem">
-        ${d.themes.map(t => `<span class="pigulka">${esc(t)}</span>`).join('')}</div>` : ''}
+      ${d.themes.length ? `<div class="themes" style="margin-top:1.2rem">
+        ${d.themes.map(t => `<span class="pill">${esc(t)}</span>`).join('')}</div>` : ''}
     </section>`;
 }
 
-// ---------- złożenie perykopy ----------
-async function otworz(id) {
-  AKT = id;
-  rysujListe();
-  const d = await pobierz('/api/pericope?id=' + id);
+// ---------- assembling a pericope ----------
+async function openPericope(id) {
+  ACTIVE_ID = id;
+  renderList();
+  const d = await fetchJson('/api/pericope?id=' + id);
   const h = d.head;
-  const intro = d.sections.find(s => s.section_type === 'filologia' && !s.parent_id);
+  const intro = d.sections.find(s => s.section_type === 'philology' && !s.parent_id);
   const siglum = `${h.abbrev_pl} ${h.chapter_start},${h.verse_start}–${
     h.chapter_start === h.chapter_end ? h.verse_end : h.chapter_end + ',' + h.verse_end}`;
-  KTX = { book: h.abbrev_pl, chapter: h.chapter_start };   // dla odsyłaczy „w. N"
+  CTX = { book: h.abbrev_pl, chapter: h.chapter_start };   // for "w. N" references
 
-  const czesci = [
-    ['cz-tekst', 'Tekst', czescTekst(d)],
-    ['cz-czytanie', 'Czytanie', czescCzytanie(d)],
-    ['cz-komentarz', 'Komentarz', czescKomentarz(d)],
-    ['cz-analiza', 'Analiza', czescAnaliza(d)],
-    ['cz-odniesienia', 'Odniesienia', czescOdniesienia(d)],
+  const sections = [
+    ['sec-text', 'Tekst', textSection(d)],
+    ['sec-reading', 'Czytanie', readingSection(d)],
+    ['sec-commentary', 'Komentarz', commentarySection(d)],
+    ['sec-analysis', 'Analiza', analysisSection(d)],
+    ['sec-references', 'Odniesienia', referencesSection(d)],
   ].filter(([, , html]) => html);
 
-  $('#tresc').innerHTML = `
+  $('#content').innerHTML = `
     <article>
-      <div class="perykopa-naglowek">
-        <div class="siglum">${linkBiblii(siglum)} · <span class="status">${esc(h.status.replace('_', ' '))}</span></div>
-        <h1 class="tytul">${tytulHtml(h.title)}</h1>
+      <div class="pericope-head">
+        <div class="siglum">${bibleLink(siglum)} · <span class="status">${esc(STATUS_LABELS[h.status] || h.status)}</span></div>
+        <h1 class="title">${titleHtml(h.title)}</h1>
         ${h.motto ? `<p class="motto">${esc(h.motto)}</p>` : ''}
-        ${intro?.body_md ? `<div class="wprowadzenie">${mdRef(intro.body_md)}</div>` : ''}
+        ${intro?.body_md ? `<div class="lead">${mdRef(intro.body_md)}</div>` : ''}
       </div>
-      <nav class="spis">
-        ${czesci.map(([kot, nazwa]) => `<a href="#${kot}">${nazwa}</a>`).join('')}
+      <nav class="toc">
+        ${sections.map(([anchor, name]) => `<a href="#${anchor}">${name}</a>`).join('')}
       </nav>
-      ${czesci.map(([, , html]) => html).join('')}
+      ${sections.map(([, , html]) => html).join('')}
     </article>`;
 
-  // Kotwice spisu przewijają w obrębie perykopy — bez zmiany hasha, żeby
-  // nie wyzwolić routera i nie zgubić adresu perykopy w URL.
-  $$('nav.spis a').forEach(a => a.onclick = e => {
+  // TOC anchors scroll within the pericope — without changing the hash, so
+  // the router is not triggered and the pericope address in the URL survives.
+  $$('nav.toc a').forEach(a => a.onclick = e => {
     e.preventDefault();
     document.getElementById(a.getAttribute('href').slice(1))
       ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  sledzSekcje();
+  trackSections();
   window.scrollTo(0, 0);
-  if (window.innerWidth <= 860) $('#lista').classList.add('schowana');
+  if (window.innerWidth <= 860) $('#list').classList.add('hidden-list');
 }
 
-// podświetlanie aktywnej pozycji spisu przy przewijaniu
-function sledzSekcje() {
-  OBSERWATOR?.disconnect();
-  const linki = new Map($$('nav.spis a').map(a => [a.getAttribute('href').slice(1), a]));
-  if (!linki.size) return;
-  OBSERWATOR = new IntersectionObserver(wpisy => {
-    for (const w of wpisy) {
-      if (!w.isIntersecting) continue;
-      linki.forEach(a => a.classList.remove('akt'));
-      linki.get(w.target.id)?.classList.add('akt');
+// highlight the active TOC entry while scrolling
+function trackSections() {
+  OBSERVER?.disconnect();
+  const links = new Map($$('nav.toc a').map(a => [a.getAttribute('href').slice(1), a]));
+  if (!links.size) return;
+  OBSERVER = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      links.forEach(a => a.classList.remove('active'));
+      links.get(e.target.id)?.classList.add('active');
     }
   }, {rootMargin: '-30% 0px -60% 0px'});
-  linki.forEach((_, id) => { const el = document.getElementById(id); if (el) OBSERWATOR.observe(el); });
+  links.forEach((_, id) => { const el = document.getElementById(id); if (el) OBSERVER.observe(el); });
 }
 
-// ---------- widoki dodatkowe ----------
-async function pokazLeksykon() {
-  KTX = null; OBSERWATOR?.disconnect();
-  const l = await pobierz('/api/lexicon');
-  $('#tresc').innerHTML = `<div class="perykopa-naglowek">
-    <h1 class="tytul">Leksykon</h1>
+// ---------- additional views ----------
+async function showLexicon() {
+  CTX = null; OBSERVER?.disconnect();
+  const l = await fetchJson('/api/lexicon');
+  $('#content').innerHTML = `<div class="pericope-head">
+    <h1 class="title">Leksykon</h1>
     <p class="motto">Słowa-klucze z mapą wystąpień</p></div>
     <table><tr><th>Lemat</th><th>Transliteracja</th><th>Znaczenie</th><th>Miejsca</th></tr>
-    ${l.map(x => `<tr><td class="lemat" lang="grc">${esc(x.lemma)}</td><td>${esc(x.translit || '')}</td>
-      <td>${esc(x.gloss_pl || '')}</td><td><small>${linkMiejsca(x.miejsca)}</small></td></tr>`).join('')}
+    ${l.map(x => `<tr><td class="lemma" lang="grc">${esc(x.lemma)}</td><td>${esc(x.translit || '')}</td>
+      <td>${esc(x.gloss_pl || '')}</td><td><small>${placeLinks(x.places)}</small></td></tr>`).join('')}
     </table>`;
   window.scrollTo(0, 0);
 }
 
-async function pokazWprowadzenie() {
-  AKT = null;                       // podświetl wpis Wprowadzenia na liście
-  rysujListe();
-  KTX = { book: 'J', chapter: 1 };  // odsyłacze biblijne bez rozdziału → J
-  OBSERWATOR?.disconnect();
-  const w = await pobierz('/api/intro');
-  const glowne = w.sections.filter(s => !s.parent_id);
-  const dzieci = id => w.sections.filter(s => s.parent_id === id);
-  $('#tresc').innerHTML = `
-    <div class="perykopa-naglowek">
-      <div class="siglum">Ewangelia według św. Jana</div>
-      <h1 class="tytul">${esc(w.title)}</h1>
+async function showIntro() {
+  ACTIVE_ID = null;                 // highlight the Introduction entry in the list
+  renderList();
+  CTX = { book: BOOK.abbrev, chapter: 1 };  // Bible references without a chapter -> this book
+  OBSERVER?.disconnect();
+  const w = await fetchJson('/api/intro');
+  const main = w.sections.filter(s => !s.parent_id);
+  const children = id => w.sections.filter(s => s.parent_id === id);
+  const link = t => linkifyRefs(md(t), BOOK.abbrev);
+  $('#content').innerHTML = `
+    <div class="pericope-head">
+      <div class="siglum">${esc(BOOK.name)}</div>
+      <h1 class="title">${esc(w.title)}</h1>
       ${w.motto ? `<p class="motto">${esc(w.motto)}</p>` : ''}
-      ${w.lead ? `<div class="wprowadzenie">${linkifyBiblii(md(w.lead), 'J')}</div>` : ''}
+      ${w.lead ? `<div class="lead">${link(w.lead)}</div>` : ''}
     </div>
-    <div class="proza">
-      ${glowne.map(s => `
-        <div class="sekcja">
+    <div class="prose">
+      ${main.map(s => `
+        <div class="section">
           <h3>${esc(s.title)}</h3>
-          ${linkifyBiblii(md(s.body_md), 'J')}
-          ${dzieci(s.id).map(c => `
-            <div class="podsekcja"><h4>${esc(c.title)}</h4>${linkifyBiblii(md(c.body_md), 'J')}</div>`).join('')}
+          ${link(s.body_md)}
+          ${children(s.id).map(c => `
+            <div class="subsection"><h4>${esc(c.title)}</h4>${link(c.body_md)}</div>`).join('')}
         </div>`).join('')}
     </div>`;
   window.scrollTo(0, 0);
 }
 
-async function pokazMotywy() {
-  KTX = null; OBSERWATOR?.disconnect();
-  const t = await pobierz('/api/themes');
-  $('#tresc').innerHTML = `<div class="perykopa-naglowek">
-    <h1 class="tytul">Motywy</h1>
+async function showThemes() {
+  CTX = null; OBSERVER?.disconnect();
+  const t = await fetchJson('/api/themes');
+  $('#content').innerHTML = `<div class="pericope-head">
+    <h1 class="title">Motywy</h1>
     <p class="motto">Nici tematyczne przez całą księgę</p></div>
-    <div class="proza">${t.map(x => {
-      const ps = x.pericopes || [];   // starsze /api/themes nie ma tego pola
-      return `<div class="sekcja"><h3>${esc(x.name)}</h3>
-      ${linkifyBiblii(md(x.description_md), 'J')}
-      ${ps.length ? `<div class="motyw-perykopy">
-        <span class="etykieta">Perykopy (${ps.length})</span>
-        ${ps.map(pp => `<a class="perykopa-pigulka" href="#${esc((pp.siglum || '').replace(/\s+/g, '+'))}"
-          title="${esc(pp.title)}">${esc(pp.siglum)}${pp.n > 1 ? ` <span class="ile">${pp.n}</span>` : ''}</a>`).join('')}
+    <div class="prose">${t.map(x => {
+      const ps = x.pericopes || [];
+      return `<div class="section"><h3>${esc(x.name)}</h3>
+      ${linkifyRefs(md(x.description_md), BOOK.abbrev)}
+      ${ps.length ? `<div class="theme-pericopes">
+        <span class="label">Perykopy (${ps.length})</span>
+        ${ps.map(pp => `<a class="pericope-pill" href="#${esc((pp.siglum || '').replace(/\s+/g, '+'))}"
+          title="${esc(pp.title)}">${esc(pp.siglum)}${pp.n > 1 ? ` <span class="n">${pp.n}</span>` : ''}</a>`).join('')}
       </div>` : ''}</div>`;
     }).join('')}</div>`;
   window.scrollTo(0, 0);
 }
 
-// Przyciski nawigacji zmieniają tylko hash — resztą zajmuje się router().
+// Navigation buttons only change the hash — router() does the rest.
 $$('header nav button').forEach(b => b.onclick = () => {
-  const w = b.dataset.widok;
-  if (w === 'perykopy') {
-    const p = PERYKOPY.find(x => x.id === AKT) || PERYKOPY[0];
-    if (p) location.hash = slugP(p);
+  const view = b.dataset.view;
+  if (view === 'pericopes') {
+    const p = PERICOPES.find(x => x.id === ACTIVE_ID) || PERICOPES[0];
+    if (p) location.hash = slugOf(p);
   } else {
-    location.hash = w;                      // 'leksykon' | 'motywy'
+    location.hash = view === 'lexicon' ? 'leksykon' : 'motywy';
   }
 });
 
-$('#menu').onclick = () => $('#lista').classList.toggle('schowana');
+$('#menu').onclick = () => $('#list').classList.toggle('hidden-list');
 
-// ---------- okienko szczegółów słowa (Strong, morfologia, przypis) ----------
-function zamknijOkienko() { $('#okno-slowa')?.remove(); }
+// ---------- word detail popup (Strong, morphology, lexicon entry) ----------
+function closePopup() { $('#word-popup')?.remove(); }
 
-function pokazOkienko(el) {
-  zamknijOkienko();
+function showPopup(el) {
+  closePopup();
   const d = el.dataset;
-  const okno = document.createElement('div');
-  okno.id = 'okno-slowa';
-  okno.innerHTML = `
-    <button class="zamknij" aria-label="Zamknij">×</button>
-    <div class="ow-gr" lang="grc">${zSiglami(d.gr)}</div>
-    ${d.pl && d.pl !== '-' ? `<div class="ow-pl">${esc(d.pl)}</div>` : ''}
-    ${d.lemat ? `<div class="ow-leks">
-      <span class="ow-lemat" lang="grc">${esc(d.lemat)}</span>${
-        d.translit ? ` <span class="ow-translit">${esc(d.translit)}</span>` : ''}
-      ${d.gloss ? `<div class="ow-gloss">${esc(d.gloss)}</div>` : ''}
+  const popup = document.createElement('div');
+  popup.id = 'word-popup';
+  popup.innerHTML = `
+    <button class="close" aria-label="Zamknij">×</button>
+    <div class="wp-gr" lang="grc">${withSigla(d.gr)}</div>
+    ${d.pl && d.pl !== '-' ? `<div class="wp-pl">${esc(d.pl)}</div>` : ''}
+    ${d.lemma ? `<div class="wp-lex">
+      <span class="wp-lemma" lang="grc">${esc(d.lemma)}</span>${
+        d.translit ? ` <span class="wp-translit">${esc(d.translit)}</span>` : ''}
+      ${d.gloss ? `<div class="wp-gloss">${esc(d.gloss)}</div>` : ''}
     </div>` : ''}
     <dl>
       ${d.strong ? `<dt>Strong</dt><dd><a href="https://biblehub.com/greek/${
         encodeURIComponent(d.strong)}.htm" target="_blank" rel="noopener">${esc(d.strong)}</a></dd>` : ''}
-      ${d.morf ? `<dt>Morfologia</dt><dd>${esc(opiszMorfologie(d.morf))}
-        <span class="kod">${esc(d.morf)}</span></dd>` : ''}
+      ${d.morph ? `<dt>Morfologia</dt><dd>${esc(describeMorphology(d.morph))}
+        <span class="code">${esc(d.morph)}</span></dd>` : ''}
     </dl>`;
-  document.body.appendChild(okno);
+  document.body.appendChild(popup);
   const r = el.getBoundingClientRect();
-  const szer = okno.offsetWidth;
-  const lewo = Math.min(Math.max(8, r.left + window.scrollX - 10),
-                        window.scrollX + document.documentElement.clientWidth - szer - 8);
-  okno.style.left = lewo + 'px';
-  okno.style.top = (r.bottom + window.scrollY + 6) + 'px';
-  okno.querySelector('.zamknij').onclick = zamknijOkienko;
+  const width = popup.offsetWidth;
+  const left = Math.min(Math.max(8, r.left + window.scrollX - 10),
+                        window.scrollX + document.documentElement.clientWidth - width - 8);
+  popup.style.left = left + 'px';
+  popup.style.top = (r.bottom + window.scrollY + 6) + 'px';
+  popup.querySelector('.close').onclick = closePopup;
 }
 
 document.addEventListener('click', e => {
-  if (e.target.closest('#okno-slowa')) return;
-  const slowo = e.target.closest('.il-slowo');
-  if (slowo) pokazOkienko(slowo); else zamknijOkienko();
+  if (e.target.closest('#word-popup')) return;
+  const word = e.target.closest('.il-word');
+  if (word) showPopup(word); else closePopup();
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') zamknijOkienko();
-  if (e.key === 'Enter' && document.activeElement?.classList.contains('il-slowo'))
-    pokazOkienko(document.activeElement);
+  if (e.key === 'Escape') closePopup();
+  if (e.key === 'Enter' && document.activeElement?.classList.contains('il-word'))
+    showPopup(document.activeElement);
 });
 
-// ---------- wyszukiwarka ----------
+// ---------- search ----------
 let timer;
-$('#szukaj').oninput = e => {
+$('#search').oninput = e => {
   clearTimeout(timer);
   const v = e.target.value.trim();
   if (v.length < 2) return;
   timer = setTimeout(async () => {
-    const w = STATYCZNA ? await szukajStatycznie(v)
-                        : await pobierz('/api/search?q=' + encodeURIComponent(v));
-    OBSERWATOR?.disconnect();
-    $('#tresc').innerHTML = `<div class="perykopa-naglowek">
-      <h1 class="tytul">Wyniki: ${esc(v)}</h1>
-      <p class="motto">${w.length} trafień</p></div>
-      ${w.map(r => `<div class="wynik" data-id="${r.pericope_id || ''}">
-        <div class="gdzie">${esc(r.pericope)} — ${esc(r.where)}</div>
-        <div class="snip">${r.snippet}</div></div>`).join('') ||
-        '<p class="pusto">Nic nie znaleziono. Grekę i „ł" wpisuj w pełnym zapisie.</p>'}`;
-    $$('#tresc .wynik').forEach(el => {
-      if (el.dataset.id) el.onclick = () => idzDo(+el.dataset.id);
+    const hits = STATIC ? await searchStatic(v)
+                        : await fetchJson('/api/search?q=' + encodeURIComponent(v));
+    OBSERVER?.disconnect();
+    $('#content').innerHTML = `<div class="pericope-head">
+      <h1 class="title">Wyniki: ${esc(v)}</h1>
+      <p class="motto">${hits.length} trafień</p></div>
+      ${hits.map(r => `<div class="hit" data-id="${r.pericope_id || ''}">
+        <div class="where">${esc(r.pericope)} — ${esc(r.where)}</div>
+        <div class="snippet">${r.snippet}</div></div>`).join('') ||
+        '<p class="empty">Nic nie znaleziono. Grekę i „ł" wpisuj w pełnym zapisie.</p>'}`;
+    $$('#content .hit').forEach(el => {
+      if (el.dataset.id) el.onclick = () => goTo(+el.dataset.id);
     });
     window.scrollTo(0, 0);
   }, 250);

@@ -1,40 +1,40 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Eksport egzegezy do Typst — perykopy + motywy, gotowe do `typst compile`.
+Export of the exegesis to Typst: pericopes + themes, ready for `typst compile`.
 
-Uruchomienie:  python3 tools/export_typst.py   (wymaga zbudowanej bazy: make build)
-Wynik:         egzegeza.typ  →  typst compile egzegeza.typ egzegeza.pdf
+Run:     python3 src/export_typst.py   (needs the built database: make db)
+Output:  build/exegesis.typ  ->  typst compile --font-path assets/fonts build/exegesis.typ build/<slug>-exegesis.pdf
 
-Zasada jak w export_site.py: żadnej drugiej implementacji API — importujemy
-browser/app.py i korzystamy z tych samych funkcji (api_pericope, api_themes…),
-więc treść jest identyczna z przeglądarką. Formatowanie jest standardowe
-(domyślne nagłówki, krój New Athena Unicode); jedyne niestandardowe elementy —
-karty interlinii ze Strongiem i morfologią (MorphGNT).
+Same rule as export_site.py: no second implementation of the API. It imports
+server.py and uses the same functions (api_pericope, api_themes, ...), so the
+content is identical to the web browser. Formatting is standard (default
+headings, New Athena Unicode); the only custom element is the interlinear
+card with Strong's number and morphology (MorphGNT).
 """
 import html.parser
-import pathlib
 import re
-import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "browser"))
-import app  # noqa: E402  (browser/app.py — wspólne API)
+import book
+import server
 
-OUT = ROOT / "egzegeza.typ"
+OUT = book.BUILD / "exegesis.typ"
 
-# znaki aparatu NA28 wplecione w tekst grecki — w druku pomijamy
-SIGLA = re.compile("[°˸⸀-⸟][¹²³]?")
+# NA28 apparatus signs woven into the Greek text: dropped in print
+SIGNS = re.compile("[°˸⸀-⸟][¹²³]?")
 
-
-def bez_sigli(s):
-    return SIGLA.sub("", s or "").strip()
+# Family name declared inside assets/fonts/rgreek.ttf
+RGREEKL_FAMILY = "Rgreekl2"
 
 
-# ---- escaping / markdown → Typst -------------------------------------------
+def strip_signs(s):
+    return SIGNS.sub("", s or "").strip()
+
+
+# ---- escaping / markdown -> Typst ---------------------------------------------
 def esc(s):
-    """Ucieczka znaków specjalnych Typst w trybie treści (bez gwiazdek —
-    te obsługuje md())."""
+    """Escape Typst special characters in content mode (not asterisks —
+    md() handles those)."""
     s = (s or "")
     for a, b in (("\\", "\\\\"), ("#", "\\#"), ("[", "\\["), ("]", "\\]"),
                  ("$", "\\$"), ("`", "\\`"), ("_", "\\_"), ("<", "\\<"),
@@ -44,70 +44,71 @@ def esc(s):
 
 
 def md(s):
-    """body_md → treść Typst: akapity, **pogrubienie**, *kursywa*."""
+    """body_md -> Typst content: paragraphs, **bold**, *italic*."""
     if not s:
         return ""
-    akapity = []
-    for blok in re.split(r"\n\n+", s.strip()):
-        t = esc(blok).replace("\n", " ")
+    paragraphs = []
+    for chunk in re.split(r"\n\n+", s.strip()):
+        t = esc(chunk).replace("\n", " ")
         t = re.sub(r"\*\*(.+?)\*\*", lambda m: "#strong[" + m.group(1) + "]", t)
         t = re.sub(r"\*(.+?)\*", lambda m: "#emph[" + m.group(1) + "]", t)
         t = t.replace("*", "\\*")
-        akapity.append(t)
-    return "\n\n".join(akapity)
+        paragraphs.append(t)
+    return "\n\n".join(paragraphs)
 
 
 def q(s):
-    """Literał łańcuchowy Typst (bez podstawień pauz/cudzysłowów)."""
+    """Typst string literal (no dash/quote substitutions)."""
     return '"' + (s or "").replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def morf_kod(kod):
-    """Kompaktowy kod MorphGNT: bez końcowych myślników."""
-    return (kod or "").rstrip("-")
+def morph_code(code):
+    """Compact MorphGNT code: without trailing hyphens."""
+    return (code or "").rstrip("-")
 
 
-def vnum(d, ch, v):
-    return f"{ch},{v}" if d["head"]["chapter_start"] != d["head"]["chapter_end"] else str(v)
+def verse_label(d, ch, v):
+    h = d["head"]
+    return f"{ch},{v}" if h["chapter_start"] != h["chapter_end"] else str(v)
 
 
-class _AparatTyp(html.parser.HTMLParser):
-    """Aparat NA28 przychodzi z app.py jako okrojony HTML (sup, em, span.ap-gr…).
-    Spłaszczamy go do zwykłego tekstu — świadkowie zostają w całości, tylko bez
-    wynoszenia numerów do indeksu górnego. Nie emitujemy wywołań funkcji, więc
-    nawias notacji (np. „(β)") nie połączy się w łańcuch wywołań Typst."""
+class _ApparatusText(html.parser.HTMLParser):
+    """The NA28 apparatus comes from server.py as trimmed HTML (sup, em,
+    span.ap-gr ...). Flatten it to plain text: witnesses stay whole, only
+    without raising numbers to superscript. No function calls are emitted, so
+    a notation bracket (e.g. "(β)") cannot fuse into a chain of Typst calls."""
 
     def __init__(self):
         super().__init__()
         self.buf = []
 
     def handle_data(self, data):
-        # aparat to nie markdown — gwiazdka świadka (ℵ*, D*, B*) jest dosłowna
+        # the apparatus is not markdown — a witness asterisk (ℵ*, D*, B*) is literal
         self.buf.append(esc(data).replace("*", "\\*"))
 
-    def wynik(self):
+    def result(self):
         return " ".join("".join(self.buf).split())
 
 
-def aparat_typ(s):
-    p = _AparatTyp()
+def apparatus_text(s):
+    p = _ApparatusText()
     p.feed(s or "")
     p.close()
-    return p.wynik()
+    return p.result()
 
 
-# ---- preambuła --------------------------------------------------------------
-PREAMBULA = r"""// PLIK GENEROWANY — python3 tools/export_typst.py. Nie edytować ręcznie.
-#let verba    = rgb("#7a1f1f")   // verba Christi — tylko w interlinii
-#let naglowek = rgb("#1f5a8f")   // nagłówki — pogrubione, niebieskawe
-#let nrwers   = rgb("#c0392b")   // numery wersetów (interlinia i Aparat NA28)
+# ---- preamble -------------------------------------------------------------------
+PREAMBLE = r"""// GENERATED FILE — python3 src/export_typst.py. Do not edit by hand.
+#let verba    = rgb("#7a1f1f")   // verba Christi — only in the interlinear
+#let heading-blue = rgb("#1f5a8f")   // headings — bold, bluish
+#let versenum = rgb("#c0392b")   // verse numbers (interlinear and NA28 apparatus)
 
-#set document(title: "Egzegeza Ewangelii świętego Jana")
+#set document(title: %(title)s)
 #set page(paper: "a4", margin: (x: 2.1cm, top: 2.4cm, bottom: 2cm),
   numbering: "1", number-align: center,
   header: context {
-    // żywa pagina: tytuł bieżącej perykopy (ostatni nagłówek H1 z tej lub
-    // wcześniejszej strony); pomijamy na stronie, gdzie tytuł już widnieje
+    // running header: title of the current pericope (last H1/H2 heading on
+    // this or an earlier page); skipped on the page where the title appears
     let p = here().page()
     let hs = query(heading.where(level: 1).or(heading.where(level: 2)))
       .filter(h => h.location().page() <= p)
@@ -115,11 +116,11 @@ PREAMBULA = r"""// PLIK GENEROWANY — python3 tools/export_typst.py. Nie edytow
   })
 #set text(font: "New Athena Unicode", size: 11pt, lang: "pl", hyphenate: true)
 #set par(justify: true)
-#show heading: set text(fill: naglowek, weight: "bold")
-#set table(stroke: 0.5pt + luma(70%))   // ramki tabel — szare, cienkie
+#show heading: set text(fill: heading-blue, weight: "bold")
+#set table(stroke: 0.5pt + luma(70%%))   // table borders — grey, thin
 
-// karta interlinii — jedyne niestandardowe formatowanie w dokumencie:
-// greka / przekład / Strong / morfologia (MorphGNT)
+// interlinear card — the only custom formatting in the document:
+// Greek / translation / Strong / morphology (MorphGNT)
 #let iw(gr, pl, s, m, red: false) = box(inset: (x: 1.5pt, y: 1pt), baseline: 0pt,
   stack(dir: ttb, spacing: 4.5pt,
     align(center, text(fill: if red { verba } else { black }, size: 10pt, gr)),
@@ -127,16 +128,16 @@ PREAMBULA = r"""// PLIK GENEROWANY — python3 tools/export_typst.py. Nie edytow
     align(center, text(fill: luma(110), size: 6pt, s)),
     align(center, text(fill: luma(110), size: 6pt, m)),
   ))
-#let iv(n) = text(size: 8.5pt, weight: "bold", fill: nrwers, n)
+#let iv(n) = text(size: 8.5pt, weight: "bold", fill: versenum, n)
 """
 
 
-def naglowek_glowny():
+def main_header():
     return [
-        PREAMBULA,
+        PREAMBLE % {"title": q(book.EXEGESIS_NAME)},
         r'#align(center)[',
         r'  #v(3cm)',
-        r'  #text(size: 24pt)[Egzegeza Ewangelii świętego Jana]',
+        f'  #text(size: 24pt)[{esc(book.EXEGESIS_NAME)}]',
         r'  #v(0.6cm)',
         r'  #emph[perykopa po perykopie — filologia, kontekst, teologia, katena Ojców]',
         r']',
@@ -145,165 +146,165 @@ def naglowek_glowny():
     ]
 
 
-def ksiega(tytul, perykopy):
-    """Strona działowa księgi (Księga Znaków / Księga Męki) — poziom 1,
-    perykopy księgi są w spisie poziomem 2."""
-    poczatek = perykopy[0]["siglum"].split(" ", 1)[1].split("-")[0]
-    ostatnia = perykopy[-1]
-    koniec = ostatnia["siglum"].split("-")[-1]
-    if "," not in koniec:
-        koniec = f'{ostatnia["siglum"].split(" ", 1)[1].split(",")[0]},{koniec}'
+def part_page(title, pericopes):
+    """Divider page of a part of the book (book.toml [[parts]]) — level 1;
+    the part's pericopes are level 2 in the outline."""
+    first = pericopes[0]["siglum"].split(" ", 1)[1].split("-")[0]
+    last = pericopes[-1]
+    end = last["siglum"].split("-")[-1]
+    if "," not in end:
+        end = f'{last["siglum"].split(" ", 1)[1].split(",")[0]},{end}'
     return "\n".join([
         r'#pagebreak(weak: true)',
         r'#v(5cm)',
         r'#align(center)[',
-        f'  #heading(level: 1)[{esc(tytul)}]',
+        f'  #heading(level: 1)[{esc(title)}]',
         r'  #v(0.4cm)',
-        f'  #emph[J {esc(poczatek)} – {esc(koniec)}]',
+        f'  #emph[{esc(book.ABBREV)} {esc(first)} – {esc(end)}]',
         r']',
     ])
 
 
-# RGreekL: glify „μο" (ǝ, U+01DD) i Ʈ mają w kroju ok. 0,3 / 0,24 em pustego miejsca
-# po prawej, co daje dziurę w słowie (np. μονογενοῦς). Kroju nie wolno modyfikować
-# (licencja), więc po tych glifach cofamy odstęp o podane em. Te same liczby
-# w browser/index.html i browser/czytaj.html.
-RGREEKL_LUZ = {"ǝ": 0.26, "Ʈ": 0.19}
+# RGreekL: the glyphs "μο" (ǝ, U+01DD) and Ʈ have about 0.3 / 0.24 em of empty
+# space on the right in the typeface, which leaves a hole inside the word (e.g.
+# μονογενοῦς). The typeface must not be modified (licence), so after those
+# glyphs the spacing is pulled back by the given em. The same numbers are in
+# web/index.html and web/reader.html.
+RGREEKL_SLACK = {"ǝ": 0.26, "Ʈ": 0.19}
 
 
-def tekst_ligatur(czesc):
-    """Słowo w kroju RGreekL jako ciąg #text(...) z cofnięciem odstępu po glifach
-    z RGREEKL_LUZ (nie po ostatnim znaku słowa)."""
-    wynik, bieg = [], ""
-    for i, z in enumerate(czesc):
-        bieg += z
-        if z in RGREEKL_LUZ and i < len(czesc) - 1:
-            wynik.append((bieg, RGREEKL_LUZ[z]))
-            bieg = ""
-    if bieg:
-        wynik.append((bieg, 0))
+def ligature_text(part):
+    """A word in the RGreekL typeface as a chain of #text(...) with spacing
+    pulled back after the RGREEKL_SLACK glyphs (not after the last character)."""
+    result, run = [], ""
+    for i, ch in enumerate(part):
+        run += ch
+        if ch in RGREEKL_SLACK and i < len(part) - 1:
+            result.append((run, RGREEKL_SLACK[ch]))
+            run = ""
+    if run:
+        result.append((run, 0))
     return "".join(
         '#text(font: "%s", top-edge: 0.72em, bottom-edge: -0.28em, hyphenate: false, %s)%s'
-        % (app.RGREEKL_RODZINA, q(b), ("#h(-%sem)" % cofniecie) if cofniecie else "")
-        for b, cofniecie in wynik)
+        % (RGREEKL_FAMILY, q(b), ("#h(-%sem)" % pullback) if pullback else "")
+        for b, pullback in result)
 
 
-def greka_perykopy(v):
-    """Kolumna grecka tekstu perykopy, pisana ligaturami RGreekL.
+def pericope_greek(v):
+    """Greek column of the pericope text, written with RGreekL ligatures.
 
-    app.koduj_rgreekl() oddaje werset w odcinkach: zakodowane (krój RGreekL)
-    i surowe — nawiasy edytorskie NA28, których ten font nie ma, bo ( ) trzyma
-    jako klawisze przydechu. Te zostają na New Athena.
+    server.encode_rgreekl() returns the verse in pieces: encoded (RGreekL
+    typeface) and raw — NA28 editorial brackets, which this font lacks because
+    it keeps ( ) as breathing keys. Those stay in New Athena.
 
-    top-edge/bottom-edge są ustawione na sztywno, bo rgreek.ttf deklaruje
-    pudełko wiersza prawie dwa razy wyższe niż New Athena (1209/-717 zamiast
-    732/-284 przy 1000 jednostkach na firet) i bez tego wiersze tabeli
-    rozdymają się dwukrotnie."""
-    odcinki = v.get("greek_rgreekl")
-    if not odcinki:
-        return q(bez_sigli(v["text_greek"]))
-    # Zakodowany tekst to znaki łacińskie, więc Typst widzi w nim miejsca łamania
-    # (/ - …) i — przy hyphenate: true — dzieli go polskimi wzorcami. Każde słowo
-    # (ciąg między spacjami, także przez granicę odcinków) idzie w #box, który
-    # jest nierozdzielny.
-    slowa = [[]]
-    for o in odcinki:
-        for i, czesc in enumerate(o["text"].split(" ")):
+    top-edge/bottom-edge are fixed because rgreek.ttf declares a line box almost
+    twice as tall as New Athena (1209/-717 instead of 732/-284 per 1000 units
+    per em); without them table rows would swell twofold."""
+    pieces = v.get("greek_rgreekl")
+    if not pieces:
+        return q(strip_signs(v["text_greek"]))
+    # The encoded text is Latin characters, so Typst sees break opportunities
+    # in it (/ - ...) and, with hyphenate: true, splits it with Polish patterns.
+    # Every word (a run between spaces, also across piece boundaries) goes into
+    # a #box, which is unbreakable.
+    words = [[]]
+    for o in pieces:
+        for i, part in enumerate(o["text"].split(" ")):
             if i:
-                slowa.append([])
-            if not czesc:
+                words.append([])
+            if not part:
                 continue
             if o["lig"]:
-                slowa[-1].append(tekst_ligatur(czesc))
+                words[-1].append(ligature_text(part))
             else:
-                slowa[-1].append("#" + q(czesc))
-    return "[" + " ".join("#box[" + "".join(w) + "]" for w in slowa if w) + "]"
+                words[-1].append("#" + q(part))
+    return "[" + " ".join("#box[" + "".join(w) + "]" for w in words if w) + "]"
 
 
-def tekst_paralelny(d):
-    """Grecko-polska (i łacińska) kolumna tekstu perykopy."""
-    lac = {(l["chapter"], l["verse"]): l["text"] for l in d.get("lacina", [])}
-    jest_lac = bool(lac)
-    kol = "(auto, 1fr, 1fr, 1fr)" if jest_lac else "(auto, 1fr, 1fr)"
+def parallel_text(d):
+    """Greek-Polish (and Latin) columns of the pericope text."""
+    latin = {(l["chapter"], l["verse"]): l["text"] for l in d.get("latin", [])}
+    has_latin = bool(latin)
+    cols = "(auto, 1fr, 1fr, 1fr)" if has_latin else "(auto, 1fr, 1fr)"
     out = [r'#block(breakable: true, above: 0.8em)[',
-           f'#table(columns: {kol}, stroke: white, inset: (x: 5pt, y: 3pt), align: top + left,']
-    rozdz = None
+           f'#table(columns: {cols}, stroke: white, inset: (x: 5pt, y: 3pt), align: top + left,']
+    chapter = None
+    multi = d["head"]["chapter_start"] != d["head"]["chapter_end"]
     for v in d["verses"]:
-        klucz = (v["chapter"], v["verse_num"])
-        if d["head"]["chapter_start"] != d["head"]["chapter_end"] and v["chapter"] != rozdz:
-            rozdz = v["chapter"]
-            out.append(f'  table.cell(colspan: {4 if jest_lac else 3}, '
-                       f'strong[Rozdział {rozdz}]),')
-        nr = (str(v["verse_num"]) if d["head"]["chapter_start"] == d["head"]["chapter_end"]
-              else f'{v["chapter"]},{v["verse_num"]}')
-        cele = [f'iv({q(nr)})',
-                greka_perykopy(v),
-                q(v["text_working_pl"] or "")]
-        if jest_lac:
-            cele.append(f'emph({q(lac.get(klucz, ""))})')
-        out.append("  " + ", ".join(cele) + ",")
+        key = (v["chapter"], v["verse_num"])
+        if multi and v["chapter"] != chapter:
+            chapter = v["chapter"]
+            out.append(f'  table.cell(colspan: {4 if has_latin else 3}, '
+                       f'strong[Rozdział {chapter}]),')
+        num = f'{v["chapter"]},{v["verse_num"]}' if multi else str(v["verse_num"])
+        cells = [f'iv({q(num)})',
+                 pericope_greek(v),
+                 q(v["text_working_pl"] or "")]
+        if has_latin:
+            cells.append(f'emph({q(latin.get(key, ""))})')
+        out.append("  " + ", ".join(cells) + ",")
     out.append(")]")
     return "\n".join(out)
 
 
-def interlinia_bloku(d, b):
-    """Interlinia dla zakresu bloku: karty słowo-po-słowie ze Strongiem i morfologią."""
-    od = (b["chapter_start"], b["verse_start"])
-    az = (b["chapter_end"], b["verse_end"])
-    slowa = [w for w in d.get("interlinia", [])
-             if od <= (w["chapter"], w["verse"]) <= az]
-    if not slowa:
+def interlinear_block(d, b):
+    """Interlinear for a block's range: word-by-word cards with Strong and morphology."""
+    start = (b["chapter_start"], b["verse_start"])
+    end = (b["chapter_end"], b["verse_end"])
+    words = [w for w in d.get("interlinear", [])
+             if start <= (w["chapter"], w["verse"]) <= end]
+    if not words:
         return None
-    wersety = {}
-    for w in slowa:
-        wersety.setdefault((w["chapter"], w["verse"]), []).append(w)
-    # każdy werset = wiersz siatki: numer (u góry) + zawijające się karty słów
-    komorki = []
-    wielo = d["head"]["chapter_start"] != d["head"]["chapter_end"]
-    for (ch, v), ws in sorted(wersety.items()):
-        nr = f"{ch},{v}" if wielo else str(v)
-        karty = []
+    verses = {}
+    for w in words:
+        verses.setdefault((w["chapter"], w["verse"]), []).append(w)
+    # every verse = a grid row: number (top) + wrapping word cards
+    cells = []
+    multi = d["head"]["chapter_start"] != d["head"]["chapter_end"]
+    for (ch, v), ws in sorted(verses.items()):
+        num = f"{ch},{v}" if multi else str(v)
+        cards = []
         for w in ws:
-            karty.append('#iw({}, {}, {}, {}{})'.format(
-                q(bez_sigli(w["text"])),
+            cards.append('#iw({}, {}, {}, {}{})'.format(
+                q(strip_signs(w["text"])),
                 q("" if not w["translation"] or w["translation"] == "-" else w["translation"]),
                 q(w["strong"] or ""),
-                q(morf_kod(w["morphology"])),
+                q(morph_code(w["morphology"])),
                 ", red: true" if w["red"] else ""))
-        komorki.append(f'iv({q(nr)})')
-        komorki.append("par(justify: false, leading: 1.8em)[" + " ".join(karty) + "]")
-    # numer wyrównany do góry wersetu (align: top); cały blok z marginesami
+        cells.append(f'iv({q(num)})')
+        cells.append("par(justify: false, leading: 1.8em)[" + " ".join(cards) + "]")
+    # number aligned to the top of the verse (align: top); whole block with margins
     return ("#block(breakable: true, above: 1.6em, below: 1.6em)[\n"
             "#grid(columns: (auto, 1fr), column-gutter: 5pt, row-gutter: 1.35em, align: top,\n  "
-            + ",\n  ".join(komorki) + "\n)\n]")
+            + ",\n  ".join(cells) + "\n)\n]")
 
 
-def aparat_na28(d, b):
-    """Aparat krytyczny NA28 (z bazy źródłowej) dla wersetów bloku."""
-    od = (b["chapter_start"], b["verse_start"])
-    az = (b["chapter_end"], b["verse_end"])
-    wpisy = [a for a in d.get("aparat", []) if od <= (a["chapter"], a["verse"]) <= az]
-    if not wpisy:
+def na28_apparatus(d, b):
+    """NA28 critical apparatus (from the source database) for the block's verses."""
+    start = (b["chapter_start"], b["verse_start"])
+    end = (b["chapter_end"], b["verse_end"])
+    entries = [a for a in d.get("apparatus", []) if start <= (a["chapter"], a["verse"]) <= end]
+    if not entries:
         return ""
     out = [r'#heading(level: 5)[Aparat NA28]']
-    for a in wpisy:
+    for a in entries:
         mk = f' {esc(a["marker"])}' if a["marker"] else ""
-        out.append(f'#iv({q(vnum(d, a["chapter"], a["verse"]))}){mk} '
-                   f'{aparat_typ(a["text"])}\n')
+        out.append(f'#iv({q(verse_label(d, a["chapter"], a["verse"]))}){mk} '
+                   f'{apparatus_text(a["text"])}\n')
     return "\n".join(out)
 
 
-def aparat_krytyczny(d, b):
-    """Noty krytyki tekstu (własne: warianty, interpunkcja) dla wersetów bloku."""
-    od = (b["chapter_start"], b["verse_start"])
-    az = (b["chapter_end"], b["verse_end"])
-    noty = [t for t in d.get("textual", []) if od <= (t["chapter"], t["verse_num"]) <= az]
-    if not noty:
+def critical_apparatus(d, b):
+    """Own textual-criticism notes (variants, punctuation) for the block's verses."""
+    start = (b["chapter_start"], b["verse_start"])
+    end = (b["chapter_end"], b["verse_end"])
+    notes = [t for t in d.get("textual", []) if start <= (t["chapter"], t["verse_num"]) <= end]
+    if not notes:
         return ""
     out = [r'#heading(level: 5)[Aparat krytyczny]']
-    for t in noty:
+    for t in notes:
         out.append(f'#strong[{esc(t["lemma_text"])}] '
-                   f'#emph[(w. {esc(vnum(d, t["chapter"], t["verse_num"]))} · {esc(t["issue"])})]\n')
+                   f'#emph[(w. {esc(verse_label(d, t["chapter"], t["verse_num"]))} · {esc(t["issue"])})]\n')
         if t["readings_md"]:
             out.append(md(t["readings_md"]))
         if t["assessment_md"]:
@@ -311,58 +312,58 @@ def aparat_krytyczny(d, b):
     return "\n".join(out)
 
 
-def analiza(d):
+def analysis(d):
     out = [r'#heading(level: 3)[Analiza wers po wersie]']
     catena = {}
     for c in d.get("catena", []):
         catena.setdefault(c["label"], []).append(c)
     for b in d["blocks"]:
         out.append(f'#heading(level: 4)[{esc(b["label"])}]')
-        il = interlinia_bloku(d, b)
+        il = interlinear_block(d, b)
         if il:
             out.append(il)
         else:
-            out.append(f'{q(bez_sigli(b["greek_text"]))}\n')
+            out.append(f'{q(strip_signs(b["greek_text"]))}\n')
         if b["working_translation_pl"]:
             out.append(f'#emph[„{esc(b["working_translation_pl"])}”]\n')
-        # aparat tuż po tekście (interlinia + przekład), przed egzegezą
-        for cz in (aparat_na28(d, b), aparat_krytyczny(d, b)):
-            if cz:
-                out.append(cz)
-        jednostki = [u for u in d["units"] if u["block_id"] == b["id"]]
-        if jednostki:
+        # apparatus right after the text (interlinear + translation), before the exegesis
+        for part in (na28_apparatus(d, b), critical_apparatus(d, b)):
+            if part:
+                out.append(part)
+        units = [u for u in d["units"] if u["block_id"] == b["id"]]
+        if units:
             out.append(r'#heading(level: 5)[Egzegeza]')
-        for u in jednostki:
+        for u in units:
             if u["phrase_greek"]:
-                gl = f' #emph[— {esc(u["phrase_translation_pl"])}]' if u["phrase_translation_pl"] else ""
-                out.append(f'#strong[{esc(u["phrase_greek"])}]{gl}\n')
+                gloss = f' #emph[— {esc(u["phrase_translation_pl"])}]' if u["phrase_translation_pl"] else ""
+                out.append(f'#strong[{esc(u["phrase_greek"])}]{gloss}\n')
             out.append(md(u["body_md"]))
-        # katena Ojców przypięta do etykiety bloku
-        glosy = catena.get(b["label"], [])
-        if glosy:
+        # catena of the Fathers attached to the block label
+        voices = catena.get(b["label"], [])
+        if voices:
             out.append(r'#heading(level: 5)[Ojcowie Kościoła]')
-        for c in glosy:
-            zrodlo = esc(c["title_pl"] or c["work_title"] or "")
+        for c in voices:
+            source = esc(c["title_pl"] or c["work_title"] or "")
             if c["locus"]:
-                zrodlo += ", " + esc(c["locus"])
-            out.append(f'#strong[{esc(c["author"])}] #emph[{zrodlo}]\n')
+                source += ", " + esc(c["locus"])
+            out.append(f'#strong[{esc(c["author"])}] #emph[{source}]\n')
             out.append(md(c["body_md"]))
     return "\n\n".join(out)
 
 
-def komentarz(d):
-    glowne = [s for s in d["sections"]
-              if s["parent_id"] is None and s["section_type"] not in ("filologia", "patrystyka", "nota")]
-    struktura = next((s for s in d["sections"] if s["title"] == "Struktura całości"), None)
-    if not glowne and not struktura:
+def commentary(d):
+    main = [s for s in d["sections"]
+            if s["parent_id"] is None and s["section_type"] not in ("philology", "patristics", "note")]
+    structure = next((s for s in d["sections"] if s["title"] == "Struktura całości"), None)
+    if not main and not structure:
         return ""
-    # bez nadrzędnego „Komentarz" — sekcje są bezpośrednio na poziomie 2,
-    # a ich podsekcje na 3 (jak wersety w analizie)
+    # no parent "Commentary" heading — sections sit directly at level 3
+    # and their subsections at 4 (like the verses in the analysis)
     out = []
-    if struktura:
-        out.append(f'#heading(level: 3)[{esc(struktura["title"])}]')
-        out.append(md(struktura["body_md"]))
-    for s in glowne:
+    if structure:
+        out.append(f'#heading(level: 3)[{esc(structure["title"])}]')
+        out.append(md(structure["body_md"]))
+    for s in main:
         out.append(f'#heading(level: 3)[{esc(s["title"])}]')
         if s["body_md"]:
             out.append(md(s["body_md"]))
@@ -372,37 +373,37 @@ def komentarz(d):
     return "\n\n".join(out)
 
 
-def leksykon(d):
-    """Leksemy perykopy z mapą wystąpień. W przeglądarce znaczenia słów żyją
-    w dymkach interlinii — w druku dymków nie ma, więc warstwa słownikowa
-    dostaje własną część, inaczej ginie w PDF-ie zupełnie."""
+def lexicon(d):
+    """Lexemes of the pericope with an occurrence map. In the browser word
+    meanings live in the interlinear tooltips — print has none, so the
+    dictionary layer gets its own part, otherwise it vanishes from the PDF."""
     if not d.get("lexemes"):
         return ""
-    wg = {}
+    by_lemma = {}
     for l in d["lexemes"]:
-        w = wg.setdefault(l["lemma"], {**l, "miejsca": []})
-        forma = l["form_in_text"] if l["form_in_text"] != l["lemma"] else ""
-        w["miejsca"].append(vnum(d, l["chapter"], l["verse_num"])
-                            + (f' {forma}' if forma else ""))
+        w = by_lemma.setdefault(l["lemma"], {**l, "places": []})
+        form = l["form_in_text"] if l["form_in_text"] != l["lemma"] else ""
+        w["places"].append(verse_label(d, l["chapter"], l["verse_num"])
+                           + (f' {form}' if form else ""))
     out = [r'#heading(level: 3)[Leksykon]',
            '#block(breakable: true)[#table(columns: (auto, 1fr), '
            'stroke: white, inset: (x: 5pt, y: 3pt), align: top + left,']
-    for l in wg.values():
-        naglowek = f'strong[{esc(l["lemma"])}]'
+    for l in by_lemma.values():
+        head = f'strong[{esc(l["lemma"])}]'
         if l["translit"]:
-            naglowek += f' + linebreak() + emph[{esc(l["translit"])}]'
+            head += f' + linebreak() + emph[{esc(l["translit"])}]'
         if l["pos"]:
-            naglowek += (f' + linebreak() + text(size: 8pt, fill: luma(110))'
-                         f'[{esc(l["pos"])}]')
-        tresc = md(l["gloss_pl"]) or ""
-        miejsca = " · ".join(esc(m) for m in l["miejsca"])
-        out.append(f'  {naglowek}, [{tresc}\n\n'
-                   f'#text(size: 8pt, fill: luma(110))[w. {miejsca}]],')
+            head += (f' + linebreak() + text(size: 8pt, fill: luma(110))'
+                     f'[{esc(l["pos"])}]')
+        content = md(l["gloss_pl"]) or ""
+        places = " · ".join(esc(m) for m in l["places"])
+        out.append(f'  {head}, [{content}\n\n'
+                   f'#text(size: 8pt, fill: luma(110))[w. {places}]],')
     out.append(")]")
     return "\n".join(out)
 
 
-def odniesienia(d):
+def references(d):
     if not d.get("refs") and not d.get("themes"):
         return ""
     out = [r'#heading(level: 3)[Odniesienia i motywy]']
@@ -421,29 +422,29 @@ def odniesienia(d):
     return "\n".join(out)
 
 
-def wprowadzenie():
-    """Wprowadzenie do całej księgi — pierwszy rozdział dokumentu."""
-    w = app.api_intro()
-    glowne = [s for s in w["sections"] if not s["parent_id"]]
-    dzieci = lambda sid: [s for s in w["sections"] if s["parent_id"] == sid]
+def introduction():
+    """Introduction to the whole book — the first chapter of the document."""
+    w = server.api_intro()
+    main = [s for s in w["sections"] if not s["parent_id"]]
+    children = lambda sid: [s for s in w["sections"] if s["parent_id"] == sid]
     out = [r'#pagebreak(weak: true)',
            f'#heading(level: 1)[{esc(w["title"])}]']
     if w.get("motto"):
         out.append(f'#emph[{esc(w["motto"])}]\n')
     if w.get("lead"):
         out.append(md(w["lead"]))
-    for s in glowne:
+    for s in main:
         out.append(f'#heading(level: 2, outlined: false)[{esc(s["title"])}]')
         if s["body_md"]:
             out.append(md(s["body_md"]))
-        for c in dzieci(s["id"]):
+        for c in children(s["id"]):
             out.append(f'#heading(level: 3)[{esc(c["title"])}]')
             out.append(md(c["body_md"]))
     return "\n\n".join(out)
 
 
-def perykopa(pid):
-    d = app.api_pericope(pid)
+def pericope(pid):
+    d = server.api_pericope(pid)
     h = d["head"]
     if h["chapter_start"] == h["chapter_end"]:
         siglum = f'{h["abbrev_pl"]} {h["chapter_start"]},{h["verse_start"]}–{h["verse_end"]}'
@@ -451,7 +452,7 @@ def perykopa(pid):
         siglum = (f'{h["abbrev_pl"]} {h["chapter_start"]},{h["verse_start"]}'
                   f'–{h["chapter_end"]},{h["verse_end"]}')
     intro = next((s for s in d["sections"]
-                  if s["section_type"] == "filologia" and s["parent_id"] is None), None)
+                  if s["section_type"] == "philology" and s["parent_id"] is None), None)
     out = [r'#pagebreak(weak: true)']
     out.append(esc(siglum))
     out.append(f'#heading(level: 2)[{esc(h["title"])}]')
@@ -460,18 +461,17 @@ def perykopa(pid):
     if intro and intro["body_md"]:
         out.append(md(intro["body_md"]))
     out.append(r'#heading(level: 3)[Tekst perykopy]')
-    out.append(tekst_paralelny(d))
-    for czesc in (komentarz(d), analiza(d), leksykon(d),
-                  odniesienia(d)):
-        if czesc:
-            out.append(czesc)
+    out.append(parallel_text(d))
+    for part in (commentary(d), analysis(d), lexicon(d), references(d)):
+        if part:
+            out.append(part)
     return "\n\n".join(out)
 
 
-def motywy():
+def themes():
     out = [r'#pagebreak(weak: true)', r'#heading(level: 1)[Motywy]',
            r'#emph[Nici tematyczne przez całą księgę]' + '\n']
-    for m in app.api_themes():
+    for m in server.api_themes():
         out.append(f'#heading(level: 2, outlined: false)[{esc(m["name"])}]')
         if m.get("description_md"):
             out.append(md(m["description_md"]))
@@ -481,58 +481,59 @@ def motywy():
     return "\n\n".join(out)
 
 
-def sprawdz_kompletnosc(dokument, perykopy):
-    """Twarda kontrola: każda perykopa z bazy musi trafić do dokumentu wraz
-    z każdą warstwą, dla której ma dane. Eksport, który cokolwiek gubi, ma
-    zawieść głośno — nie wypuścić po cichu niepełnego PDF-a."""
-    braki = []
-    for p in perykopy:
-        if f'#heading(level: 2)[{esc(p["title"])}]' not in dokument:
-            braki.append(f'perykopa {p["siglum"]} — {p["title"]}')
+def check_completeness(document, pericopes):
+    """Hard check: every pericope in the database must reach the document with
+    every layer it has data for. An export that loses anything must fail
+    loudly — not quietly ship an incomplete PDF."""
+    missing = []
+    for p in pericopes:
+        if f'#heading(level: 2)[{esc(p["title"])}]' not in document:
+            missing.append(f'pericope {p["siglum"]} — {p["title"]}')
             continue
-        d = app.api_pericope(p["id"])
-        warstwy = (
-            ("tekst perykopy", bool(d["verses"]), "Tekst perykopy"),
-            ("analiza", bool(d["units"]), "Analiza wers po wersie"),
-            ("leksykon", bool(d["lexemes"]), "Leksykon"),
-            ("odniesienia", bool(d["refs"] or d["themes"]), "Odniesienia i motywy"),
-            ("katena", bool(d["catena"]), "Ojcowie Kościoła"),
-            ("aparat krytyczny", bool(d["textual"]), "Aparat krytyczny"),
+        d = server.api_pericope(p["id"])
+        layers = (
+            ("pericope text", bool(d["verses"]), "Tekst perykopy"),
+            ("analysis", bool(d["units"]), "Analiza wers po wersie"),
+            ("lexicon", bool(d["lexemes"]), "Leksykon"),
+            ("references", bool(d["refs"] or d["themes"]), "Odniesienia i motywy"),
+            ("catena", bool(d["catena"]), "Ojcowie Kościoła"),
+            ("critical apparatus", bool(d["textual"]), "Aparat krytyczny"),
         )
-        for nazwa, ma_dane, naglowek in warstwy:
-            if ma_dane and f'[{naglowek}]' not in dokument:
-                braki.append(f'{p["siglum"]}: brak warstwy „{nazwa}"')
+        for name, has_data, heading in layers:
+            if has_data and f'[{heading}]' not in document:
+                missing.append(f'{p["siglum"]}: missing layer "{name}"')
         for s in d["sections"]:
             if s["parent_id"] is None and s["section_type"] in (
-                    "filologia", "patrystyka", "nota"):
-                continue          # świadomie poza drukiem (jak w przeglądarce)
-            if f'[{esc(s["title"])}]' not in dokument:
-                braki.append(f'{p["siglum"]}: brak sekcji „{s["title"]}"')
-    if braki:
-        raise SystemExit("Eksport niekompletny — brakuje:\n  "
-                         + "\n  ".join(braki[:40]))
+                    "philology", "patristics", "note"):
+                continue          # deliberately left out of print (as in the browser)
+            if f'[{esc(s["title"])}]' not in document:
+                missing.append(f'{p["siglum"]}: missing section "{s["title"]}"')
+    if missing:
+        raise SystemExit("Export incomplete — missing:\n  " + "\n  ".join(missing[:40]))
 
 
 def main():
-    if not app.DB.exists():
-        raise SystemExit(f"Brak bazy: {app.DB}\nUruchom najpierw: make build")
-    czesci = naglowek_glowny()
-    czesci.append(wprowadzenie())
-    wszystkie = app.api_pericopes()
-    znaki = [p for p in wszystkie if p["chapter_start"] < 13]
-    meka = [p for p in wszystkie if p["chapter_start"] >= 13]
-    for tytul, grupa in (("Księga Znaków", znaki), ("Księga Męki", meka)):
-        if not grupa:
+    if not server.DB.exists():
+        raise SystemExit(f"Database missing: {server.DB}\nRun first: make db")
+    parts_out = main_header()
+    parts_out.append(introduction())
+    everything = server.api_pericopes()
+    # group the pericopes by part of the book (book.toml [[parts]]), in order
+    for part in book.PARTS:
+        group = [p for p in everything if p["part"] == part["name"]]
+        if not group:
             continue
-        czesci.append(ksiega(tytul, grupa))
-        for p in grupa:
-            czesci.append(perykopa(p["id"]))
-    czesci.append(motywy())
-    dokument = "\n\n".join(czesci) + "\n"
-    sprawdz_kompletnosc(dokument, wszystkie)
-    OUT.write_text(dokument, encoding="utf-8")
-    print(f"OK -> {OUT} ({OUT.stat().st_size} bajtów, {len(wszystkie)} perykop)\n"
-          f"     typst compile {OUT.name} egzegeza.pdf")
+        parts_out.append(part_page(part["name"], group))
+        for p in group:
+            parts_out.append(pericope(p["id"]))
+    parts_out.append(themes())
+    document = "\n\n".join(parts_out) + "\n"
+    check_completeness(document, everything)
+    book.BUILD.mkdir(exist_ok=True)
+    OUT.write_text(document, encoding="utf-8")
+    pdf = book.out("exegesis.pdf").relative_to(book.ROOT)
+    print(f"OK -> {OUT} ({OUT.stat().st_size} bytes, {len(everything)} pericopes)\n"
+          f"     typst compile --font-path assets/fonts {OUT.relative_to(book.ROOT)} {pdf}")
 
 
 if __name__ == "__main__":

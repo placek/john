@@ -1,16 +1,16 @@
--- Filtr pandoc dla ePUB: wycina sekcję „Nota warsztatowa" (poziom 2) razem
--- z podsekcjami — tak samo jak przeglądarka i PDF (zob. CLAUDE.md).
-local pomijaj = false
+-- Pandoc filter for the ePUB: drops the "Nota warsztatowa" section (level 2)
+-- together with its subsections — same as the browser and the PDF (see CLAUDE.md).
+local skipping = false
 
 function Pandoc(doc)
-  local wynik = {}
-  for _, blok in ipairs(doc.blocks) do
-    if blok.t == "Header" and blok.level <= 2 then
-      pomijaj = (blok.level == 2
-                 and pandoc.utils.stringify(blok.content) == "Nota warsztatowa")
+  local result = {}
+  for _, block in ipairs(doc.blocks) do
+    if block.t == "Header" and block.level <= 2 then
+      skipping = (block.level == 2
+                 and pandoc.utils.stringify(block.content) == "Nota warsztatowa")
     end
-    if not pomijaj then wynik[#wynik + 1] = blok end
+    if not skipping then result[#result + 1] = block end
   end
-  doc.blocks = wynik
+  doc.blocks = result
   return doc
 end

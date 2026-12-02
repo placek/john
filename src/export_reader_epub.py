@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-ePUB z tekstem Ewangelii do czytania — ta sama zawartość i formatowanie co
-browser/czytaj.html: akapity, mowy (Jezus czerwienią, inni mówcy fioletem),
-cytaty ze Starego Testamentu (pogrubione, z odsyłaczem), wiersze poezji,
-wtrącenia narratora, numeracja wersetów i rozdziałów oraz znaki aparatu NA28.
+ePUB with the book text for reading — the same content and formatting as
+web/reader.html: paragraphs, speeches (Jesus in red, other speakers in violet),
+Old Testament quotations (bold, with a reference), lines of poetry, narrator
+asides, verse and chapter numbering and NA28 apparatus signs.
 
-Uruchomienie:  python3 tools/export_czytaj_epub.py [plik.epub]
-Wynik:         ewangelia-jana.epub  (wymaga zbudowanej bazy: make build)
+Run:     python3 src/export_reader_epub.py [file.epub]
+Output:  build/<slug>-text.epub  (needs the built database: make db)
 
-Greka idzie zwykłym Unicode z osadzonym krojem New Athena Unicode. Ligatur
-RGreekL tu nie ma: czytniki e-booków różnie obsługują osadzone kroje, a tekst
-zakodowany dla RGreekL to łacińskie znaki, które bez tego kroju wyglądają jak
-bełkot — ligatury są w PDF i na stronie czytaj.html.
+Greek goes as plain Unicode with the New Athena Unicode typeface embedded. There
+are no RGreekL ligatures: e-book readers handle embedded typefaces unevenly, and
+text encoded for RGreekL is Latin characters that look like gibberish without the
+typeface — the ligatures are in the PDF and on the reader.html page.
 """
 import datetime
 import html
@@ -22,16 +22,15 @@ import sys
 import uuid
 import zipfile
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "browser"))
-sys.path.insert(0, str(ROOT / "tools"))
-import app  # noqa: E402
-import czytaj_blocks  # noqa: E402
+import book
+import reader_blocks
+import server
 
-OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "ewangelia-jana.epub"
-TYTUL = "Ewangelia według św. Jana — tekst grecki NA28"
-SIGLA = re.compile(r"([°˸⸀-⸟][¹²³]?)")
-KLASA = {"jezus": "j", "inny": "i", "cyt": "c", "kom": "k"}
+OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else book.out("text.epub")
+TITLE = f"{book.NAME} — tekst grecki NA28"
+SIGNS = re.compile(r"([°˸⸀-⸟][¹²³]?)")
+CLASS = {"jesus": "j", "other": "i", "quote": "c", "aside": "k"}
+FONT = book.FONTS / "newathu.ttf"
 
 CSS = """\
 @font-face { font-family: 'New Athena Unicode'; src: url(fonts/newathu.ttf); }
@@ -59,86 +58,86 @@ def esc(t):
     return html.escape(t or "", quote=False)
 
 
-def slowo_html(s):
-    """Słowo NA28 jako XHTML: sigla aparatu w osobnych <span>, klasy formatowania."""
-    tekst = "".join(f'<span class="sigla">{esc(k)}</span>' if SIGLA.fullmatch(k) else esc(k)
-                    for k in SIGLA.split(s["tekst"]) if k)
-    klasy = " ".join(KLASA[k] for k in ("jezus", "inny", "cyt", "kom") if k in s["klasy"])
-    wyn = f'<span class="{klasy}">{tekst}</span>' if klasy else tekst
-    if s["ref_po"]:
-        wyn += f'<sup class="ref">{esc(s["ref_po"])}</sup>'
-    return wyn
+def word_html(w):
+    """An NA28 word as XHTML: apparatus signs in separate <span>s, formatting classes."""
+    text = "".join(f'<span class="sigla">{esc(k)}</span>' if SIGNS.fullmatch(k) else esc(k)
+                   for k in SIGNS.split(w["text"]) if k)
+    classes = " ".join(CLASS[k] for k in ("jesus", "other", "quote", "aside") if k in w["classes"])
+    result = f'<span class="{classes}">{text}</span>' if classes else text
+    if w["ref_after"]:
+        result += f'<sup class="ref">{esc(w["ref_after"])}</sup>'
+    return result
 
 
-def numer(s):
-    if s["nowy_rozdzial"]:
-        return f'<span class="r" id="r{s["ch"]}">{s["ch"]}</span>'
-    if s["nowy_wers"]:
-        return f'<sup class="v">{s["v"]}</sup>'
+def number(w):
+    if w["new_chapter"]:
+        return f'<span class="r" id="r{w["ch"]}">{w["ch"]}</span>'
+    if w["new_verse"]:
+        return f'<sup class="v">{w["v"]}</sup>'
     return ""
 
 
-def tytul_lacinski(t):
-    """Tytuł perykopy w danych to „Łacina (polskie tłumaczenie)" — do ePUB idzie sama łacina."""
+def latin_title(t):
+    """A pericope title in the data is "Latin (Polish translation)" — only the Latin goes to the ePUB."""
     m = re.match(r"^(.*?)\s+\([^()]+\)$", t or "")
     return m.group(1) if m else t
 
 
-def zloz():
-    dane = app.api_czytanie()
-    rozdzialy = {}          # numer rozdziału -> lista fragmentów XHTML
-    spis = []               # (rozdzial, id_perykopy, tytul, siglum)
+def assemble():
+    data = server.api_reading()
+    chapters = {}           # chapter number -> list of XHTML fragments
+    index = []              # (chapter, pericope id, title, siglum)
 
-    def plik(ch):
-        return rozdzialy.setdefault(ch, [])
+    def file_of(ch):
+        return chapters.setdefault(ch, [])
 
-    for p in dane:
-        bl = czytaj_blocks.bloki(p)
-        pierwsze = next(s for b in bl for s in b["slowa"])
-        ch0 = pierwsze["ch"]
-        tyt = tytul_lacinski(p["title"])
-        plik(ch0).append(f'<h2 id="p{p["id"]}">{esc(tyt)}<small>{esc(p["siglum"].replace("-", "–"))}</small></h2>')
-        spis.append((ch0, p["id"], tyt, p["siglum"]))
-        for b in bl:
-            if b["typ"] == "s":
-                plik(ch0).append('<p class="s"></p>')
+    for p in data:
+        blocks = reader_blocks.blocks(p)
+        first = next(w for b in blocks for w in b["words"])
+        ch0 = first["ch"]
+        title = latin_title(p["title"])
+        file_of(ch0).append(f'<h2 id="p{p["id"]}">{esc(title)}<small>{esc(p["siglum"].replace("-", "–"))}</small></h2>')
+        index.append((ch0, p["id"], title, p["siglum"]))
+        for b in blocks:
+            if b["kind"] == "stanza":
+                file_of(ch0).append('<p class="s"></p>')
                 continue
-            # blok przecinający granicę rozdziału dzielimy: każdy rozdział to osobny plik
-            kawalki, bieg, ch_bieg = [], [], None
-            for s in b["slowa"]:
-                if ch_bieg is not None and s["ch"] != ch_bieg:
-                    kawalki.append((ch_bieg, bieg)); bieg = []
-                ch_bieg = s["ch"]
-                bieg.append(s)
-            kawalki.append((ch_bieg, bieg))
-            for ch, slowa in kawalki:
+            # a block crossing a chapter boundary is split: every chapter is a separate file
+            pieces, run, run_ch = [], [], None
+            for w in b["words"]:
+                if run_ch is not None and w["ch"] != run_ch:
+                    pieces.append((run_ch, run)); run = []
+                run_ch = w["ch"]
+                run.append(w)
+            pieces.append((run_ch, run))
+            for ch, words in pieces:
                 ch0 = ch
-                wnetrze = " ".join(numer(s) + slowo_html(s) for s in slowa)
-                plik(ch).append(f'<p class="{"w" if b["typ"] == "w" else "t"}">{wnetrze}</p>')
-    return rozdzialy, spis
+                inner = " ".join(number(w) + word_html(w) for w in words)
+                file_of(ch).append(f'<p class="{"w" if b["kind"] == "line" else "t"}">{inner}</p>')
+    return chapters, index
 
 
-def xhtml(tytul, tresc, jezyk="grc"):
+def xhtml(title, content, lang="grc"):
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="{jezyk}" lang="{jezyk}">
-<head><meta charset="utf-8"/><title>{esc(tytul)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="{lang}" lang="{lang}">
+<head><meta charset="utf-8"/><title>{esc(title)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>
 <body>
-{tresc}
+{content}
 </body>
 </html>
 """
 
 
 def main():
-    if not app.DB.exists():
-        raise SystemExit(f"Brak bazy: {app.DB}\nUruchom najpierw: make build")
-    rozdzialy, spis = zloz()
-    adres = lambda ch: f"r{ch:02d}.xhtml"
+    if not server.DB.exists():
+        raise SystemExit(f"Database missing: {server.DB}\nRun first: make db")
+    chapters, index = assemble()
+    address = lambda ch: f"r{ch:02d}.xhtml"
 
-    strony = {}
-    strony["tytul.xhtml"] = xhtml(TYTUL, f"""<h1>{esc(TYTUL)}</h1>
-<p lang="grc">ΚΑΤΑ ΙΩΑΝΝΗΝ (według Jana)</p>
+    pages = {}
+    pages["title.xhtml"] = xhtml(TITLE, f"""<h1>{esc(TITLE)}</h1>
+<p lang="grc">{esc(book.GREEK_TITLE)}</p>
 <div class="legenda">
 <p><span class="j">Czerwień</span> — słowa Jezusa.</p>
 <p><span class="i">Fiolet</span> — wypowiedzi innych osób.</p>
@@ -149,41 +148,40 @@ def main():
 <p>Tekst grecki: Nestle-Aland, wyd. 28. Podział na akapity, mowy, cytaty i wiersze to opracowanie
 redakcyjne wymagające sprawdzenia w wydaniu krytycznym.</p>
 </div>""", "pl")
-    for ch in sorted(rozdzialy):
-        strony[adres(ch)] = xhtml(f"Rozdział {ch}", "\n".join(rozdzialy[ch]))
+    for ch in sorted(chapters):
+        pages[address(ch)] = xhtml(f"Rozdział {ch}", "\n".join(chapters[ch]))
 
-    # spis treści: rozdziały, a w nich perykopy
-    pozycje = []
-    for ch in sorted(rozdzialy):
-        dzieci = "".join(f'<li><a href="{adres(c)}#p{pid}">{esc(t)} <small>({esc(sig)})</small></a></li>'
-                         for c, pid, t, sig in spis if c == ch)
-        pozycje.append(f'<li><a href="{adres(ch)}#r{ch}">Rozdział {ch}</a><ol>{dzieci}</ol></li>')
-    nav = xhtml("Spis treści", f'<nav epub:type="toc" id="toc"><h1>Spis treści</h1><ol>{"".join(pozycje)}</ol></nav>', "pl")
+    # table of contents: chapters, and pericopes within them
+    entries = []
+    for ch in sorted(chapters):
+        children = "".join(f'<li><a href="{address(c)}#p{pid}">{esc(t)} <small>({esc(sig)})</small></a></li>'
+                           for c, pid, t, sig in index if c == ch)
+        entries.append(f'<li><a href="{address(ch)}#r{ch}">Rozdział {ch}</a><ol>{children}</ol></li>')
+    nav = xhtml("Spis treści", f'<nav epub:type="toc" id="toc"><h1>Spis treści</h1><ol>{"".join(entries)}</ol></nav>', "pl")
 
-    id_ksiazki = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/placek/john/ewangelia-jana")
-    teraz = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    czcionka = ROOT / "newathu.ttf"
+    book_id = uuid.uuid5(uuid.NAMESPACE_URL, f"https://github.com/{book.REPO}/{book.SLUG}-text")
+    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     manifest = ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>',
                 '<item id="css" href="style.css" media-type="text/css"/>',
-                '<item id="tytul" href="tytul.xhtml" media-type="application/xhtml+xml"/>']
-    manifest += [f'<item id="r{ch}" href="{adres(ch)}" media-type="application/xhtml+xml"/>' for ch in sorted(rozdzialy)]
-    if czcionka.exists():
+                '<item id="title" href="title.xhtml" media-type="application/xhtml+xml"/>']
+    manifest += [f'<item id="r{ch}" href="{address(ch)}" media-type="application/xhtml+xml"/>' for ch in sorted(chapters)]
+    if FONT.exists():
         manifest.append('<item id="font" href="fonts/newathu.ttf" media-type="font/ttf"/>')
-    kolejnosc = ['<itemref idref="tytul"/>'] + [f'<itemref idref="r{ch}"/>' for ch in sorted(rozdzialy)]
+    spine = ['<itemref idref="title"/>'] + [f'<itemref idref="r{ch}"/>' for ch in sorted(chapters)]
     opf = f"""<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id" xml:lang="pl">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-<dc:identifier id="id">urn:uuid:{id_ksiazki}</dc:identifier>
-<dc:title>{esc(TYTUL)}</dc:title>
+<dc:identifier id="id">urn:uuid:{book_id}</dc:identifier>
+<dc:title>{esc(TITLE)}</dc:title>
 <dc:language>grc</dc:language>
 <dc:language>pl</dc:language>
-<meta property="dcterms:modified">{teraz}</meta>
+<meta property="dcterms:modified">{now}</meta>
 </metadata>
 <manifest>
 {chr(10).join(manifest)}
 </manifest>
 <spine>
-{chr(10).join(kolejnosc)}
+{chr(10).join(spine)}
 </spine>
 </package>
 """
@@ -192,20 +190,21 @@ redakcyjne wymagające sprawdzenia w wydaniu krytycznym.</p>
 <rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>
 </container>
 """
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(OUT, "w") as z:
-        # mimetype musi być pierwszy i nieskompresowany
+        # mimetype must be first and uncompressed
         z.writestr(zipfile.ZipInfo("mimetype"), "application/epub+zip", compress_type=zipfile.ZIP_STORED)
         z.writestr("META-INF/container.xml", container, compress_type=zipfile.ZIP_DEFLATED)
         z.writestr("OEBPS/content.opf", opf, compress_type=zipfile.ZIP_DEFLATED)
         z.writestr("OEBPS/nav.xhtml", nav, compress_type=zipfile.ZIP_DEFLATED)
         z.writestr("OEBPS/style.css", CSS, compress_type=zipfile.ZIP_DEFLATED)
-        for nazwa, tresc in strony.items():
-            z.writestr(f"OEBPS/{nazwa}", tresc, compress_type=zipfile.ZIP_DEFLATED)
-        if czcionka.exists():
-            z.write(czcionka, "OEBPS/fonts/newathu.ttf", compress_type=zipfile.ZIP_DEFLATED)
+        for name, content in pages.items():
+            z.writestr(f"OEBPS/{name}", content, compress_type=zipfile.ZIP_DEFLATED)
+        if FONT.exists():
+            z.write(FONT, "OEBPS/fonts/newathu.ttf", compress_type=zipfile.ZIP_DEFLATED)
         else:
-            print("uwaga: brak newathu.ttf — ePUB bez osadzonego kroju")
-    print(f"OK -> {OUT} ({OUT.stat().st_size} bajtów, {len(rozdzialy)} rozdziałów)")
+            print("warning: newathu.ttf missing — ePUB without the embedded typeface")
+    print(f"OK -> {OUT} ({OUT.stat().st_size} bytes, {len(chapters)} chapters)")
 
 
 if __name__ == "__main__":

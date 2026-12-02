@@ -3,28 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ewangelia według św. Jana — tekst do czytania</title>
+<title>Tekst do czytania</title>
 <style>
   @font-face {
     font-family: 'New Athena Unicode';
     src: url('newathu.ttf') format('truetype');
     font-display: swap;
   }
-  /* greka pisana ligaturami — krój RGreekL (rgreek.ttf); jego pudełko wiersza
-     jest prawie dwa razy wyższe niż New Athena, więc interlinię trzymamy na sztywno */
+  /* Greek in ligatures: the RGreekL typeface (rgreek.ttf); its line box is almost twice
+     as tall as New Athena's, so the line height is fixed */
   @font-face {
     font-family: 'Rgreekl2';
     src: url('rgreek.ttf') format('truetype');
     font-display: swap;
   }
-  /* Zakodowany tekst RGreekL to zwykłe znaki łacińskie (/ ) ~ - …), więc przeglądarka
-     widzi w nim miejsca łamania wiersza i dzieli słowa. Słowo jest nierozdzielne. */
+  /* Encoded RGreekL text is plain Latin characters (/ ) ~ - ...), so the browser sees
+     line-break opportunities in it and splits words. A word must stay in one piece. */
   .lig { font-family: 'Rgreekl2', serif; font-feature-settings: "liga" 0; line-height: 1.05;
     hyphens: none; -webkit-hyphens: none; word-break: keep-all; overflow-wrap: normal; }
   .cw { white-space: nowrap; hyphens: none; -webkit-hyphens: none; }
   [lang="grc"] { font-family: 'New Athena Unicode', 'GFS Neohellenic', serif; }
 
-  /* paleta Solarized — jak w przeglądarce egzegezy */
+  /* Solarized palette, as in the exegesis browser */
   :root {
     --bg: #eee8d5; --paper: #fdf6e3; --text: #073642; --muted: #657b83;
     --rule: #ddd6c0; --accent: #cb4b16; --greek: #268bd2; --gold: #b58900;
@@ -73,7 +73,7 @@
   .pericope > h2 .t-la + .t-pl { color: var(--muted); }
   .pericope > h2 .t-la + .t-pl::before { content: "("; }
   .pericope > h2 .t-la + .t-pl::after { content: ")"; }
-  /* sam polski tytuł (łaciński ukryty) — bez nawiasów i bez wyszarzenia */
+  /* Polish title alone (Latin hidden): no parentheses, no greying */
   body.no-title-la .pericope > h2 .t-pl { color: inherit; }
   body.no-title-la .pericope > h2 .t-pl::before, body.no-title-la .pericope > h2 .t-pl::after { content: none; }
   .pericope > h2 small { margin-left: .6rem; font-size: .75rem; letter-spacing: 0;
@@ -101,15 +101,15 @@
     vertical-align: .12em; padding: 0 .04em; }
   button.siglum:hover, button.siglum:focus-visible { background: color-mix(in srgb, var(--gold) 25%, transparent); }
 
-  /* przełączniki warstw */
-  body.no-jezus .cw.w-jesus { color: var(--greek); }
-  body.no-mowcy .cw.w-other { color: var(--greek); }
-  body.no-cytaty .cw.w-quote { font-weight: 400; }
-  body.no-cytaty sup.quote-ref { display: none; }
-  body.no-komentarz .cw.w-aside { opacity: 1; font-size: 1em; }
-  body.no-numery sup.vnum, body.no-numery .chnum { display: none; }
+  /* layer toggles */
+  body.no-jesus .cw.w-jesus { color: var(--greek); }
+  body.no-speakers .cw.w-other { color: var(--greek); }
+  body.no-quotes .cw.w-quote { font-weight: 400; }
+  body.no-quotes sup.quote-ref { display: none; }
+  body.no-asides .cw.w-aside { opacity: 1; font-size: 1em; }
+  body.no-numbers sup.vnum, body.no-numbers .chnum { display: none; }
   body.no-sigla button.siglum { display: none; }
-  body:not(.pokaz-mowcow) .speaker { display: none; }
+  body:not(.show-speakers) .speaker { display: none; }
   body.no-title-la .t-la { display: none; }
   body:not(.show-title-pl) .t-pl { display: none; }
 
@@ -134,23 +134,23 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <h1>Ewangelia według św. Jana</h1>
+    <h1 id="book-title"></h1>
     <a class="back" href="index.html" id="back">← egzegeza</a>
     <span class="download" aria-label="Pobierz tekst">pobierz:
-      <a href="ewangelia-jana.pdf" download data-file>PDF</a>
-      <a href="ewangelia-jana.epub" download data-file>ePUB</a>
+      <a href="#" download data-file="text_pdf" hidden>PDF</a>
+      <a href="#" download data-file="text_epub" hidden>ePUB</a>
     </span>
     <div class="options" role="group" aria-label="Warstwy formatowania">
-      <label><input type="checkbox" data-option="jezus" checked><i style="background:var(--red)"></i>Jezus</label>
-      <label><input type="checkbox" data-option="mowcy" checked><i style="background:var(--violet)"></i>inni mówcy</label>
-      <label><input type="checkbox" data-option="cytaty" checked><b>cytaty ST</b></label>
-      <label><input type="checkbox" data-option="komentarz" checked><span style="opacity:.72">wtrącenia</span></label>
-      <label><input type="checkbox" data-option="numery" checked>numeracja</label>
+      <label><input type="checkbox" data-option="jesus" checked><i style="background:var(--red)"></i>Jezus</label>
+      <label><input type="checkbox" data-option="speakers" checked><i style="background:var(--violet)"></i>inni mówcy</label>
+      <label><input type="checkbox" data-option="quotes" checked><b>cytaty ST</b></label>
+      <label><input type="checkbox" data-option="asides" checked><span style="opacity:.72">wtrącenia</span></label>
+      <label><input type="checkbox" data-option="numbers" checked>numeracja</label>
       <label><input type="checkbox" data-option="sigla" checked>aparat NA28</label>
-      <label><input type="checkbox" data-option="pokaz-mowcow">nazwy mówców</label>
+      <label><input type="checkbox" data-option="show-speakers">nazwy mówców</label>
       <label><input type="checkbox" data-option="title-la" checked>tytuły łac.</label>
       <label><input type="checkbox" data-option="show-title-pl">tytuły pol.</label>
-      <label id="option-lig"><input type="checkbox" data-option="ligatury" checked>ligatury</label>
+      <label id="option-lig"><input type="checkbox" data-option="ligatures" checked>ligatury</label>
       <span><button type="button" id="smaller" aria-label="Mniejsza czcionka">A−</button>
             <button type="button" id="larger" aria-label="Większa czcionka">A+</button></span>
     </div>
@@ -166,187 +166,204 @@
 <div id="apparatus" role="dialog" aria-live="polite"></div>
 
 <script>
-// Tryb statyczny (GitHub Pages): tools/export_site.py dopisuje data-static na <html>.
-const STATYCZNA = document.documentElement.hasAttribute('data-static');
+// Static mode (GitHub Pages): src/export_site.py adds data-static to <html>.
+const STATIC = document.documentElement.hasAttribute('data-static');
 const $ = s => document.querySelector(s);
 const esc = t => String(t ?? '').replace(/[&<>"]/g,
   c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
-// znaki aparatu NA28 wplecione w tekst grecki; zamykające wskazują na otwierające
+// Speaker value of the words of Jesus (data, as in src/server.py JESUS_SPEAKER).
+const JESUS_SPEAKER = 'Jezus';
+
+// NA28 apparatus signs woven into the Greek text; closing signs point to the opening ones
 const SIGLA = /([°˸⸀-⸟][¹²³]?)/g;
-const PARA = {'⸃': '⸂', '⸅': '⸄'};
-const kl = (c, v, p) => c * 1e7 + v * 1e4 + p;            // porządek kotwic
+const PAIR = {'⸃': '⸂', '⸅': '⸄'};
+const posKey = (c, v, p) => c * 1e7 + v * 1e4 + p;         // order of anchors (as reader_blocks.position_key)
 
-let APARAT = new Map();                                    // "rozdz,werset,znak" -> tekst
+let BOOK = {abbrev: '', name: ''};
+let APPARATUS = new Map();                                  // "chapter,verse,marker" -> text
 
-// RGreekL: glify „μο" (ǝ, U+01DD) i Ʈ mają w kroju ok. 0,3 / 0,24 em pustego miejsca
-// po prawej (reszta glifów — poniżej 0,16 em, proporcjonalnie do szerokości), więc po
-// nich powstaje widoczna dziura w słowie (np. μονογενοῦς, μου). Kroju nie wolno
-// modyfikować (licencja), więc skracamy odstęp po tych dwóch glifach. Te same liczby
-// w tools/export_typst.py (RGREEKL_LUZ) i w browser/index.html.
-const LUZ = {'ǝ': '-.26em', 'Ʈ': '-.19em'};
-const ligTekst = t => [...t].map((z, i, a) => (z in LUZ && i < a.length - 1)
-  ? `<span style="margin-right:${LUZ[z]}">${esc(z)}</span>` : esc(z)).join('');
+// RGreekL: the glyphs "mu-omicron" (ǝ, U+01DD) and Ʈ have about 0.3 / 0.24 em of empty
+// space on the right (the other glyphs less than 0.16 em, proportional to width), so a
+// visible gap appears after them inside a word (e.g. μονογενοῦς, μου). The typeface
+// must not be modified (licence), so the gap after these two glyphs is shortened. The
+// same numbers are in src/export_typst.py (RGREEKL_LOOSE) and in web/index.html.
+const LOOSE = {'ǝ': '-.26em', 'Ʈ': '-.19em'};
+const ligText = t => [...t].map((z, i, a) => (z in LOOSE && i < a.length - 1)
+  ? `<span style="margin-right:${LOOSE[z]}">${esc(z)}</span>` : esc(z)).join('');
 
-const przyciskSigla = (z, ch, v) => {
-  const baza = z[0];
-  const klucz = `${ch},${v},${PARA[baza] || baza}`;
-  return `<button type="button" class="siglum" data-k="${esc(klucz)}" aria-label="Aparat NA28 ${esc(z)}">${esc(z)}</button>`;
+const siglumButton = (z, ch, v) => {
+  const base = z[0];
+  const key = `${ch},${v},${PAIR[base] || base}`;
+  return `<button type="button" class="siglum" data-k="${esc(key)}" aria-label="Aparat NA28 ${esc(z)}">${esc(z)}</button>`;
 };
 
-// Ligatury: serwer oddaje słowo jako segmenty z prefiksem rodzaju — `s` znak
-// aparatu (przycisk, zostaje Unicode), `l` grecka zakodowana dla RGreekL,
-// `n` nawiasy edytorskie poza krojem ligaturowym. Bez segmentów (brak silnika
-// na serwerze) albo po wyłączeniu opcji rysujemy zwykłą grekę Unicode.
-let LIGATURY = true;
-function slowoHtml(tekst, segmenty, ch, v) {
-  if (LIGATURY && segmenty) {
-    return segmenty.map(g => {
-      const rodzaj = g[0], t = g.slice(1);
-      if (rodzaj === 's') return przyciskSigla(t, ch, v);
-      return rodzaj === 'l' ? `<span class="lig">${ligTekst(t)}</span>` : esc(t);
+// Ligatures: the server returns a word as segments prefixed with a kind: `s` apparatus
+// sign (button, stays Unicode), `l` Greek encoded for RGreekL, `n` editorial brackets
+// outside the ligature typeface. Without segments (no engine on the server) or with the
+// option off, plain Unicode Greek is drawn.
+let LIGATURES = true;
+function wordHtml(text, segments, ch, v) {
+  if (LIGATURES && segments) {
+    return segments.map(g => {
+      const kind = g[0], t = g.slice(1);
+      if (kind === 's') return siglumButton(t, ch, v);
+      return kind === 'l' ? `<span class="lig">${ligText(t)}</span>` : esc(t);
     }).join('');
   }
-  return esc(tekst).replace(SIGLA, (m, z) => przyciskSigla(z, ch, v));
+  return esc(text).replace(SIGLA, (m, z) => siglumButton(z, ch, v));
 }
 
-// Tytuł w danych to „Łacina (polskie tłumaczenie)". Oba człony idą do HTML-a,
-// a przełączniki w nagłówku decydują, który jest widoczny (klasy t-la / t-pl).
-function tytulHtml(t) {
+// A title in the data is "Latin (Polish translation)". Both parts go into the HTML and
+// the header toggles decide which is visible (classes t-la / t-pl).
+function titleHtml(t) {
   const m = /^(.*?)\s+\(([^()]+)\)$/.exec(t || '');
   if (!m) return `<span class="t-la">${esc(t)}</span>`;
   return `<span class="t-la">${esc(m[1])}</span> <span class="t-pl">${esc(m[2])}</span>`;
 }
 
-function perykopa(p) {
-  const spany = p.spans.map(s => ({kind: s[0], a: kl(s[1], s[2], s[3]), b: kl(s[4], s[5], s[6]),
+// Builds one pericope; the block logic mirrors src/reader_blocks.py.
+function pericopeHtml(p) {
+  const spans = p.spans.map(s => ({kind: s[0], a: posKey(s[1], s[2], s[3]), b: posKey(s[4], s[5], s[6]),
                                    speaker: s[7], ref: s[8]}));
-  const wg = r => spany.filter(s => s.kind === r);
-  const punkt = r => new Set(wg(r).map(s => s.a));
-  const akapity = punkt('akapit'), strofy = punkt('strofa');
-  const wiersze = wg('wiersz');
-  const poczLinii = new Set(wiersze.map(s => s.a)), konLinii = new Set(wiersze.map(s => s.b));
-  const zakresy = spany.filter(s => ['mowa', 'cytat', 'komentarz'].includes(s.kind));
-  const refPo = new Map(wg('cytat').map(s => [s.b, s.ref]));
-  const mowyOd = new Map();                                // słowo -> mówcy zaczynający tu wypowiedź
-  for (const s of wg('mowa')) mowyOd.set(s.a, (mowyOd.get(s.a) || []).concat(s.speaker));
-  for (const a of p.aparat) APARAT.set(`${a[0]},${a[1]},${a[2]}`, a[3]);
+  const byKind = k => spans.filter(s => s.kind === k);
+  const points = k => new Set(byKind(k).map(s => s.a));
+  const paragraphs = points('paragraph'), stanzas = points('stanza');
+  const lines = byKind('line');
+  const lineStarts = new Set(lines.map(s => s.a)), lineEnds = new Set(lines.map(s => s.b));
+  const ranges = spans.filter(s => ['speech', 'quotation', 'aside'].includes(s.kind));
+  const refAfter = new Map(byKind('quotation').map(s => [s.b, s.ref]));
+  const speechStarts = new Map();                           // word -> speakers starting an utterance here
+  for (const s of byKind('speech')) speechStarts.set(s.a, (speechStarts.get(s.a) || []).concat(s.speaker));
+  for (const a of p.apparatus) APPARATUS.set(`${a[0]},${a[1]},${a[2]}`, a[3]);
 
-  let html = '<p>', linia = false, ostatniWers = null, ostatniRozdz = null;
-  p.words.forEach(([ch, v, pos, tekst, segmenty], i) => {
-    const k = kl(ch, v, pos);
-    if (i && akapity.has(k)) { html += (linia ? '</span>' : '') + '</p><p>'; linia = false; }
-    if (strofy.has(k)) { html += (linia ? '</span>' : '') + '<span class="stanza"></span>'; linia = false; }
-    if (poczLinii.has(k) && !linia) { html += '<span class="linia">'; linia = true; }
-    const wers = ch + ',' + v;
-    if (wers !== ostatniWers) {
-      ostatniWers = wers;
-      if (v === 1 && ch !== ostatniRozdz) {
-        ostatniRozdz = ch;
+  let html = '<p>', inLine = false, lastVerse = null, lastChapter = null;
+  p.words.forEach(([ch, v, pos, text, segments], i) => {
+    const k = posKey(ch, v, pos);
+    if (i && paragraphs.has(k)) { html += (inLine ? '</span>' : '') + '</p><p>'; inLine = false; }
+    if (stanzas.has(k)) { html += (inLine ? '</span>' : '') + '<span class="stanza"></span>'; inLine = false; }
+    if (lineStarts.has(k) && !inLine) { html += '<span class="line">'; inLine = true; }
+    const verse = ch + ',' + v;
+    if (verse !== lastVerse) {
+      lastVerse = verse;
+      if (v === 1 && ch !== lastChapter) {
+        lastChapter = ch;
         html += `<span class="chnum" id="r${ch}">${ch}</span>`;
       } else html += `<sup class="vnum">${v}</sup>`;
     }
-    if (mowyOd.has(k)) html += `<span class="speaker">${esc([...new Set(mowyOd.get(k))].join(' / '))}:</span>`;
-    const akt = zakresy.filter(s => k >= s.a && k <= s.b);
-    const mowcy = akt.filter(s => s.kind === 'mowa').map(s => s.speaker);
+    if (speechStarts.has(k)) html += `<span class="speaker">${esc([...new Set(speechStarts.get(k))].join(' / '))}:</span>`;
+    const active = ranges.filter(s => k >= s.a && k <= s.b);
+    const speakers = active.filter(s => s.kind === 'speech').map(s => s.speaker);
     const c = ['cw'];
-    if (mowcy.includes('Jezus') && mowcy.every(m => m === 'Jezus')) c.push('w-jesus');
-    else if (mowcy.length) c.push('w-other');
-    if (akt.some(s => s.kind === 'cytat')) c.push('cyt');
-    if (akt.some(s => s.kind === 'komentarz')) c.push('kom');
-    const tyt = [...new Set(mowcy.concat(akt.filter(s => s.kind === 'cytat').map(s => s.ref)))]
+    if (speakers.includes(JESUS_SPEAKER) && speakers.every(m => m === JESUS_SPEAKER)) c.push('w-jesus');
+    else if (speakers.length) c.push('w-other');
+    if (active.some(s => s.kind === 'quotation')) c.push('w-quote');
+    if (active.some(s => s.kind === 'aside')) c.push('w-aside');
+    const tip = [...new Set(speakers.concat(active.filter(s => s.kind === 'quotation').map(s => s.ref)))]
       .filter(Boolean).join(' · ');
-    html += `<span class="${c.join(' ')}" lang="grc"${tyt ? ` title="${esc(tyt)}"` : ''}>${slowoHtml(tekst, segmenty, ch, v)}</span>`;
-    if (refPo.has(k)) html += `<sup class="quote-ref">${esc(refPo.get(k))}</sup>`;
-    if (konLinii.has(k) && linia) { html += '</span>'; linia = false; } else html += ' ';
+    html += `<span class="${c.join(' ')}" lang="grc"${tip ? ` title="${esc(tip)}"` : ''}>${wordHtml(text, segments, ch, v)}</span>`;
+    if (refAfter.has(k)) html += `<sup class="quote-ref">${esc(refAfter.get(k))}</sup>`;
+    if (lineEnds.has(k) && inLine) { html += '</span>'; inLine = false; } else html += ' ';
   });
-  html += (linia ? '</span>' : '') + '</p>';
+  html += (inLine ? '</span>' : '') + '</p>';
   return `<section class="pericope" id="p${p.id}">
-    <h2>${tytulHtml(p.title)}<small>${esc(p.siglum)}</small></h2>
+    <h2>${titleHtml(p.title)}<small>${esc(p.siglum)}</small></h2>
     <div class="text">${html}</div></section>`;
 }
 
-// ---- opcje (zapamiętywane, ale strona działa i bez localStorage) ----
-let zapis = {};
-try { zapis = JSON.parse(localStorage.getItem('czytaj') || '{}'); } catch (e) {}
-const zapamietaj = () => { try { localStorage.setItem('czytaj', JSON.stringify(zapis)); } catch (e) {} };
+// ---- options (remembered, but the page works without localStorage too) ----
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem('reader') || '{}'); } catch (e) {}
+const save = () => { try { localStorage.setItem('reader', JSON.stringify(saved)); } catch (e) {} };
 
-let DANE = null;
-function rysuj() {
-  const wzglednie = scrollY / Math.max(1, document.documentElement.scrollHeight);
-  APARAT = new Map();
-  $('#content').innerHTML = DANE.map(perykopa).join('');
-  if (DANE) scrollTo(0, wzglednie * document.documentElement.scrollHeight);
+let DATA = null;
+function render() {
+  const ratio = scrollY / Math.max(1, document.documentElement.scrollHeight);
+  APPARATUS = new Map();
+  $('#content').innerHTML = DATA.map(pericopeHtml).join('');
+  if (DATA) scrollTo(0, ratio * document.documentElement.scrollHeight);
 }
-function zastosuj(nazwa, wlaczone) {
-  if (nazwa === 'ligatury') {
-    const zmiana = LIGATURY !== wlaczone;
-    LIGATURY = wlaczone;
-    if (zmiana && DANE) rysuj();
+function applyOption(name, on) {
+  if (name === 'ligatures') {
+    const changed = LIGATURES !== on;
+    LIGATURES = on;
+    if (changed && DATA) render();
     return;
   }
-  // opcje „pokaz-…" domyślnie wyłączone (klasa gdy zaznaczone), pozostałe domyślnie włączone (klasa bez-… gdy odznaczone)
-  const pokaz = nazwa.startsWith('pokaz-');
-  document.body.classList.toggle(pokaz ? nazwa : 'bez-' + nazwa, pokaz ? wlaczone : !wlaczone);
+  // "show-…" options are off by default (class when checked), the rest on by default
+  // (class no-… when unchecked)
+  const show = name.startsWith('show-');
+  document.body.classList.toggle(show ? name : 'no-' + name, show ? on : !on);
 }
 document.querySelectorAll('[data-option]').forEach(el => {
   const n = el.dataset.option;
-  if (n in zapis) el.checked = zapis[n];
-  zastosuj(n, el.checked);
-  el.onchange = () => { zapis[n] = el.checked; zastosuj(n, el.checked); zapamietaj(); };
+  if (n in saved) el.checked = saved[n];
+  applyOption(n, el.checked);
+  el.onchange = () => { saved[n] = el.checked; applyOption(n, el.checked); save(); };
 });
-let rozmiar = zapis.rozmiar || 1.22;
-const ustawRozmiar = d => {
-  rozmiar = Math.min(1.9, Math.max(.95, rozmiar + d));
-  document.documentElement.style.setProperty('--size', rozmiar + 'rem');
-  zapis.rozmiar = rozmiar; zapamietaj();
+let size = saved.size || 1.22;
+const setSize = d => {
+  size = Math.min(1.9, Math.max(.95, size + d));
+  document.documentElement.style.setProperty('--size', size + 'rem');
+  saved.size = size; save();
 };
-ustawRozmiar(0);
-$('#larger').onclick = () => ustawRozmiar(.08);
-$('#smaller').onclick = () => ustawRozmiar(-.08);
+setSize(0);
+$('#larger').onclick = () => setSize(.08);
+$('#smaller').onclick = () => setSize(-.08);
 
-// ---- aparat: okienko przy klikniętym znaku ----
-const okno = $('#apparatus');
+// ---- apparatus: popup at the clicked sign ----
+const popup = $('#apparatus');
 document.addEventListener('click', e => {
   const b = e.target.closest('button.siglum');
-  if (!b) { if (!e.target.closest('#apparatus')) okno.style.display = 'none'; return; }
-  const tekst = APARAT.get(b.dataset.k);
+  if (!b) { if (!e.target.closest('#apparatus')) popup.style.display = 'none'; return; }
+  const text = APPARATUS.get(b.dataset.k);
   const [ch, v] = b.dataset.k.split(',');
-  okno.innerHTML = `<div class="ap-g">J ${esc(ch)},${esc(v)} · ${esc(b.textContent)}</div>${
-    tekst ? tekst : 'Brak noty aparatu w bazie dla tego znaku.'}`;
-  okno.style.display = 'block';
+  popup.innerHTML = `<div class="ap-head">${esc(BOOK.abbrev)} ${esc(ch)},${esc(v)} · ${esc(b.textContent)}</div>${
+    text ? text : 'Brak noty aparatu w bazie dla tego znaku.'}`;
+  popup.style.display = 'block';
   const r = b.getBoundingClientRect();
-  okno.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + innerWidth - okno.offsetWidth - 8)) + 'px';
-  okno.style.top = (window.scrollY + r.bottom + 6) + 'px';
+  popup.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + innerWidth - popup.offsetWidth - 8)) + 'px';
+  popup.style.top = (window.scrollY + r.bottom + 6) + 'px';
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') okno.style.display = 'none'; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') popup.style.display = 'none'; });
 
-// ---- pobieranie: linki znikają, gdy pliku nie ma (np. nie złożono PDF) ----
-document.querySelectorAll('a[data-file]').forEach(a => {
-  fetch(a.getAttribute('href'), {method: 'HEAD'})
-    .then(r => { if (!r.ok) a.hidden = true; })
-    .catch(() => { a.hidden = true; });
-});
+// ---- downloads: links appear only when the file exists (e.g. the PDF was built) ----
+function setupDownloads(downloads) {
+  document.querySelectorAll('a[data-file]').forEach(a => {
+    const name = downloads[a.dataset.file];
+    if (!name) return;
+    a.href = name;
+    fetch(name, {method: 'HEAD'})
+      .then(r => { a.hidden = !r.ok; })
+      .catch(() => { a.hidden = true; });
+  });
+}
 
 // ---- start ----
 (async () => {
-  if (!STATYCZNA) $('#powrot').href = '/';
+  if (!STATIC) $('#back').href = '/';
   try {
-    const r = await fetch(STATYCZNA ? 'api/czytanie.json' : '/api/czytanie');
-    if (!r.ok) throw new Error(r.status);
-    DANE = await r.json();
-    // bez segmentów (serwer bez RGreekL) przełącznik ligatur nic by nie robił
-    if (!DANE.some(p => p.words.some(w => w[4]))) $('#option-lig').style.display = 'none';
-    $('#content').innerHTML = DANE.map(perykopa).join('');
-    const rozdzialy = [...document.querySelectorAll('.chnum')].map(e => e.id.slice(1));
-    $('#rozdzialy').innerHTML = rozdzialy.map(n => `<a href="#r${n}" data-r="${n}">${n}</a>`).join('');
+    const [rb, rr] = await Promise.all([
+      fetch(STATIC ? 'api/book.json' : '/api/book'),
+      fetch(STATIC ? 'api/reading.json' : '/api/reading')]);
+    if (!rb.ok || !rr.ok) throw new Error(rb.status + '/' + rr.status);
+    BOOK = await rb.json();
+    DATA = await rr.json();
+    $('#book-title').textContent = BOOK.name;
+    document.title = BOOK.name + ' — tekst do czytania';
+    setupDownloads(BOOK.downloads || {});
+    // without segments (server without RGreekL) the ligature toggle would do nothing
+    if (!DATA.some(p => p.words.some(w => w[4]))) $('#option-lig').style.display = 'none';
+    $('#content').innerHTML = DATA.map(pericopeHtml).join('');
+    const chapters = [...document.querySelectorAll('.chnum')].map(e => e.id.slice(1));
+    $('#chapters').innerHTML = chapters.map(n => `<a href="#r${n}" data-r="${n}">${n}</a>`).join('');
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
-    // podświetlenie rozdziału w nawigacji
-    const linki = new Map([...document.querySelectorAll('#rozdzialy a')].map(a => [a.dataset.r, a]));
-    const obs = new IntersectionObserver(wpisy => {
-      for (const w of wpisy) if (w.isIntersecting) {
-        linki.forEach(a => a.classList.remove('akt'));
-        linki.get(w.target.id.slice(1))?.classList.add('akt');
+    // highlight the current chapter in the navigation
+    const links = new Map([...document.querySelectorAll('#chapters a')].map(a => [a.dataset.r, a]));
+    const obs = new IntersectionObserver(entries => {
+      for (const en of entries) if (en.isIntersecting) {
+        links.forEach(a => a.classList.remove('active'));
+        links.get(en.target.id.slice(1))?.classList.add('active');
       }
     }, {rootMargin: '-110px 0px -75% 0px'});
     document.querySelectorAll('.chnum').forEach(e => obs.observe(e));
