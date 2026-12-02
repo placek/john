@@ -26,144 +26,144 @@
 
   /* paleta Solarized — jak w przeglądarce egzegezy */
   :root {
-    --tlo: #eee8d5; --papier: #fdf6e3; --tekst: #073642; --przygaszony: #657b83;
-    --linia: #ddd6c0; --akcent: #cb4b16; --greka: #268bd2; --zloto: #b58900;
-    --czerwien: #dc322f; --fiolet: #6c71c5;
-    --rozmiar: 1.22rem;
+    --bg: #eee8d5; --paper: #fdf6e3; --text: #073642; --muted: #657b83;
+    --rule: #ddd6c0; --accent: #cb4b16; --greek: #268bd2; --gold: #b58900;
+    --red: #dc322f; --violet: #6c71c5;
+    --size: 1.22rem;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --tlo: #002b36; --papier: #073642; --tekst: #93a1a1; --linia: #0d3b47; }
+    :root { --bg: #002b36; --paper: #073642; --text: #93a1a1; --rule: #0d3b47; }
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; scroll-padding-top: 6.5rem; }
-  body { margin: 0; background: var(--tlo); color: var(--tekst);
+  body { margin: 0; background: var(--bg); color: var(--text);
          font: 16.5px/1.7 Georgia, "Palatino Linotype", "Times New Roman", serif; }
-  a { color: var(--akcent); text-decoration: none; }
+  a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
 
-  header.gorny { position: sticky; top: 0; z-index: 10; background: var(--papier);
-    border-bottom: 1px solid var(--linia); padding: .5rem 1rem .4rem; }
-  .wiersz-gorny { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.2rem;
+  header.top { position: sticky; top: 0; z-index: 10; background: var(--paper);
+    border-bottom: 1px solid var(--rule); padding: .5rem 1rem .4rem; }
+  .top-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.2rem;
     max-width: 62rem; margin: 0 auto; }
-  header h1 { margin: 0; font-size: 1.05rem; color: var(--akcent); font-weight: 600; }
-  header .powrot { font-size: .85rem; }
-  header .pobierz { font-size: .85rem; color: var(--przygaszony); }
-  header .pobierz a { margin-left: .35rem; }
-  header .pobierz a[hidden] { display: none; }
-  header .pobierz:not(:has(a:not([hidden]))) { display: none; }
-  .opcje { display: flex; flex-wrap: wrap; gap: .25rem .9rem; font: .8rem/1.4 Georgia, serif;
-    color: var(--przygaszony); margin-left: auto; align-items: center; }
-  .opcje label { display: inline-flex; align-items: center; gap: .3rem; cursor: pointer; }
-  .opcje i { display: inline-block; width: .75rem; height: .75rem; border-radius: 2px; }
-  .opcje button { font: inherit; color: var(--tekst); background: none; cursor: pointer;
-    border: 1px solid var(--linia); border-radius: 3px; padding: 0 .45rem; }
-  nav.rozdzialy { display: flex; flex-wrap: wrap; gap: .1rem .15rem; max-width: 62rem;
+  header h1 { margin: 0; font-size: 1.05rem; color: var(--accent); font-weight: 600; }
+  header .back { font-size: .85rem; }
+  header .download { font-size: .85rem; color: var(--muted); }
+  header .download a { margin-left: .35rem; }
+  header .download a[hidden] { display: none; }
+  header .download:not(:has(a:not([hidden]))) { display: none; }
+  .options { display: flex; flex-wrap: wrap; gap: .25rem .9rem; font: .8rem/1.4 Georgia, serif;
+    color: var(--muted); margin-left: auto; align-items: center; }
+  .options label { display: inline-flex; align-items: center; gap: .3rem; cursor: pointer; }
+  .options i { display: inline-block; width: .75rem; height: .75rem; border-radius: 2px; }
+  .options button { font: inherit; color: var(--text); background: none; cursor: pointer;
+    border: 1px solid var(--rule); border-radius: 3px; padding: 0 .45rem; }
+  nav.chapters { display: flex; flex-wrap: wrap; gap: .1rem .15rem; max-width: 62rem;
     margin: .3rem auto 0; font-size: .78rem; }
-  nav.rozdzialy a { padding: 0 .38rem; border-radius: 3px; color: var(--przygaszony);
+  nav.chapters a { padding: 0 .38rem; border-radius: 3px; color: var(--muted);
     font-variant-numeric: tabular-nums; }
-  nav.rozdzialy a:hover, nav.rozdzialy a.akt { background: var(--linia); color: var(--tekst);
+  nav.chapters a:hover, nav.chapters a.active { background: var(--rule); color: var(--text);
     text-decoration: none; }
 
   main { max-width: 46rem; margin: 0 auto; padding: 1.2rem 1.1rem 5rem; }
-  .perykopa { margin: 0 0 2.2rem; }
-  .perykopa > h2 { margin: 2.2rem 0 .9rem; font-size: 1rem; font-weight: 600;
-    letter-spacing: .04em; text-transform: uppercase; color: var(--akcent);
-    border-bottom: 1px solid var(--linia); padding-bottom: .25rem; }
-  .perykopa > h2 .t-pl { font-size: .85em; letter-spacing: 0; text-transform: none; font-weight: 400; }
-  .perykopa > h2 .t-la + .t-pl { color: var(--przygaszony); }
-  .perykopa > h2 .t-la + .t-pl::before { content: "("; }
-  .perykopa > h2 .t-la + .t-pl::after { content: ")"; }
+  .pericope { margin: 0 0 2.2rem; }
+  .pericope > h2 { margin: 2.2rem 0 .9rem; font-size: 1rem; font-weight: 600;
+    letter-spacing: .04em; text-transform: uppercase; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: .25rem; }
+  .pericope > h2 .t-pl { font-size: .85em; letter-spacing: 0; text-transform: none; font-weight: 400; }
+  .pericope > h2 .t-la + .t-pl { color: var(--muted); }
+  .pericope > h2 .t-la + .t-pl::before { content: "("; }
+  .pericope > h2 .t-la + .t-pl::after { content: ")"; }
   /* sam polski tytuł (łaciński ukryty) — bez nawiasów i bez wyszarzenia */
-  body.bez-tyt-la .perykopa > h2 .t-pl { color: inherit; }
-  body.bez-tyt-la .perykopa > h2 .t-pl::before, body.bez-tyt-la .perykopa > h2 .t-pl::after { content: none; }
-  .perykopa > h2 small { margin-left: .6rem; font-size: .75rem; letter-spacing: 0;
-    text-transform: none; color: var(--przygaszony); font-weight: 400; }
+  body.no-title-la .pericope > h2 .t-pl { color: inherit; }
+  body.no-title-la .pericope > h2 .t-pl::before, body.no-title-la .pericope > h2 .t-pl::after { content: none; }
+  .pericope > h2 small { margin-left: .6rem; font-size: .75rem; letter-spacing: 0;
+    text-transform: none; color: var(--muted); font-weight: 400; }
 
-  .tekst { font-size: var(--rozmiar); line-height: 1.95; }
-  .tekst p { margin: 0 0 .9rem; }
-  .cw { color: var(--greka); }
-  .cw.m-jezus { color: var(--czerwien); }
-  .cw.m-inny { color: var(--fiolet); }
-  .cw.cyt { font-weight: 700; }
-  .cw.kom { opacity: .72; font-size: .94em; }
-  sup.nrw { font: .68rem/1 Georgia, serif; color: var(--zloto); margin: 0 .2rem 0 .1rem;
+  .text { font-size: var(--size); line-height: 1.95; }
+  .text p { margin: 0 0 .9rem; }
+  .cw { color: var(--greek); }
+  .cw.w-jesus { color: var(--red); }
+  .cw.w-other { color: var(--violet); }
+  .cw.w-quote { font-weight: 700; }
+  .cw.w-aside { opacity: .72; font-size: .94em; }
+  sup.vnum { font: .68rem/1 Georgia, serif; color: var(--gold); margin: 0 .2rem 0 .1rem;
     user-select: none; font-variant-numeric: tabular-nums; }
-  .rozdzial { font: 700 2rem/1 Georgia, serif; color: var(--zloto); margin-right: .4rem;
+  .chnum { font: 700 2rem/1 Georgia, serif; color: var(--gold); margin-right: .4rem;
     user-select: none; vertical-align: -.12em; }
-  sup.ref-cyt { font: .66rem/1 Georgia, serif; color: var(--akcent); margin-left: .15rem;
+  sup.quote-ref { font: .66rem/1 Georgia, serif; color: var(--accent); margin-left: .15rem;
     white-space: nowrap; }
-  .linia { display: block; padding-left: 1.6rem; text-indent: -1.6rem; margin-left: 1.2rem;
+  .line { display: block; padding-left: 1.6rem; text-indent: -1.6rem; margin-left: 1.2rem;
     line-height: 1.7; }
-  .strofa { display: block; height: .7rem; }
-  .mowca { font: 600 .66rem/1 Georgia, serif; letter-spacing: .05em; text-transform: uppercase;
-    color: var(--przygaszony); margin-right: .35rem; white-space: nowrap; user-select: none; }
-  button.sig { all: unset; cursor: pointer; color: var(--zloto); font-size: .82em;
+  .stanza { display: block; height: .7rem; }
+  .speaker { font: 600 .66rem/1 Georgia, serif; letter-spacing: .05em; text-transform: uppercase;
+    color: var(--muted); margin-right: .35rem; white-space: nowrap; user-select: none; }
+  button.siglum { all: unset; cursor: pointer; color: var(--gold); font-size: .82em;
     vertical-align: .12em; padding: 0 .04em; }
-  button.sig:hover, button.sig:focus-visible { background: color-mix(in srgb, var(--zloto) 25%, transparent); }
+  button.siglum:hover, button.siglum:focus-visible { background: color-mix(in srgb, var(--gold) 25%, transparent); }
 
   /* przełączniki warstw */
-  body.bez-jezus .cw.m-jezus { color: var(--greka); }
-  body.bez-mowcy .cw.m-inny { color: var(--greka); }
-  body.bez-cytaty .cw.cyt { font-weight: 400; }
-  body.bez-cytaty sup.ref-cyt { display: none; }
-  body.bez-komentarz .cw.kom { opacity: 1; font-size: 1em; }
-  body.bez-numery sup.nrw, body.bez-numery .rozdzial { display: none; }
-  body.bez-sigla button.sig { display: none; }
-  body:not(.pokaz-mowcow) .mowca { display: none; }
-  body.bez-tyt-la .t-la { display: none; }
-  body:not(.pokaz-tyt-pl) .t-pl { display: none; }
+  body.no-jezus .cw.w-jesus { color: var(--greek); }
+  body.no-mowcy .cw.w-other { color: var(--greek); }
+  body.no-cytaty .cw.w-quote { font-weight: 400; }
+  body.no-cytaty sup.quote-ref { display: none; }
+  body.no-komentarz .cw.w-aside { opacity: 1; font-size: 1em; }
+  body.no-numery sup.vnum, body.no-numery .chnum { display: none; }
+  body.no-sigla button.siglum { display: none; }
+  body:not(.pokaz-mowcow) .speaker { display: none; }
+  body.no-title-la .t-la { display: none; }
+  body:not(.show-title-pl) .t-pl { display: none; }
 
-  #aparat { position: absolute; z-index: 20; max-width: min(24rem, calc(100vw - 1.5rem));
-    background: var(--papier); border: 1px solid var(--linia); border-radius: 5px;
+  #apparatus { position: absolute; z-index: 20; max-width: min(24rem, calc(100vw - 1.5rem));
+    background: var(--paper); border: 1px solid var(--rule); border-radius: 5px;
     box-shadow: 0 4px 16px rgba(0,0,0,.2); padding: .6rem .8rem; font-size: .88rem;
     line-height: 1.5; display: none; }
-  #aparat .ap-g { color: var(--zloto); font-size: .75rem; margin-bottom: .2rem; }
-  #aparat .ap-gr { font-family: 'New Athena Unicode', serif; color: var(--greka); }
-  #ladowanie { text-align: center; color: var(--przygaszony); padding: 4rem 0; }
+  #apparatus .ap-head { color: var(--gold); font-size: .75rem; margin-bottom: .2rem; }
+  #apparatus .ap-headr { font-family: 'New Athena Unicode', serif; color: var(--greek); }
+  #loading { text-align: center; color: var(--muted); padding: 4rem 0; }
   footer { max-width: 46rem; margin: 0 auto; padding: 0 1.1rem 3rem; font-size: .8rem;
-    color: var(--przygaszony); }
+    color: var(--muted); }
 
   @media (max-width: 600px) {
-    .opcje { margin-left: 0; }
+    .options { margin-left: 0; }
     main { padding: 1rem .9rem 4rem; }
-    :root { --rozmiar: 1.12rem; }
+    :root { --size: 1.12rem; }
   }
-  @media print { header.gorny, #aparat { display: none; } body { background: #fff; } }
+  @media print { header.top, #apparatus { display: none; } body { background: #fff; } }
 </style>
 </head>
 <body>
-<header class="gorny">
-  <div class="wiersz-gorny">
+<header class="top">
+  <div class="top-row">
     <h1>Ewangelia według św. Jana</h1>
-    <a class="powrot" href="index.html" id="powrot">← egzegeza</a>
-    <span class="pobierz" aria-label="Pobierz tekst">pobierz:
-      <a href="ewangelia-jana.pdf" download data-plik>PDF</a>
-      <a href="ewangelia-jana.epub" download data-plik>ePUB</a>
+    <a class="back" href="index.html" id="back">← egzegeza</a>
+    <span class="download" aria-label="Pobierz tekst">pobierz:
+      <a href="ewangelia-jana.pdf" download data-file>PDF</a>
+      <a href="ewangelia-jana.epub" download data-file>ePUB</a>
     </span>
-    <div class="opcje" role="group" aria-label="Warstwy formatowania">
-      <label><input type="checkbox" data-opcja="jezus" checked><i style="background:var(--czerwien)"></i>Jezus</label>
-      <label><input type="checkbox" data-opcja="mowcy" checked><i style="background:var(--fiolet)"></i>inni mówcy</label>
-      <label><input type="checkbox" data-opcja="cytaty" checked><b>cytaty ST</b></label>
-      <label><input type="checkbox" data-opcja="komentarz" checked><span style="opacity:.72">wtrącenia</span></label>
-      <label><input type="checkbox" data-opcja="numery" checked>numeracja</label>
-      <label><input type="checkbox" data-opcja="sigla" checked>aparat NA28</label>
-      <label><input type="checkbox" data-opcja="pokaz-mowcow">nazwy mówców</label>
-      <label><input type="checkbox" data-opcja="tyt-la" checked>tytuły łac.</label>
-      <label><input type="checkbox" data-opcja="pokaz-tyt-pl">tytuły pol.</label>
-      <label id="opcja-lig"><input type="checkbox" data-opcja="ligatury" checked>ligatury</label>
-      <span><button type="button" id="mniejsza" aria-label="Mniejsza czcionka">A−</button>
-            <button type="button" id="wieksza" aria-label="Większa czcionka">A+</button></span>
+    <div class="options" role="group" aria-label="Warstwy formatowania">
+      <label><input type="checkbox" data-option="jezus" checked><i style="background:var(--red)"></i>Jezus</label>
+      <label><input type="checkbox" data-option="mowcy" checked><i style="background:var(--violet)"></i>inni mówcy</label>
+      <label><input type="checkbox" data-option="cytaty" checked><b>cytaty ST</b></label>
+      <label><input type="checkbox" data-option="komentarz" checked><span style="opacity:.72">wtrącenia</span></label>
+      <label><input type="checkbox" data-option="numery" checked>numeracja</label>
+      <label><input type="checkbox" data-option="sigla" checked>aparat NA28</label>
+      <label><input type="checkbox" data-option="pokaz-mowcow">nazwy mówców</label>
+      <label><input type="checkbox" data-option="title-la" checked>tytuły łac.</label>
+      <label><input type="checkbox" data-option="show-title-pl">tytuły pol.</label>
+      <label id="option-lig"><input type="checkbox" data-option="ligatury" checked>ligatury</label>
+      <span><button type="button" id="smaller" aria-label="Mniejsza czcionka">A−</button>
+            <button type="button" id="larger" aria-label="Większa czcionka">A+</button></span>
     </div>
   </div>
-  <nav class="rozdzialy" id="rozdzialy" aria-label="Rozdziały"></nav>
+  <nav class="chapters" id="chapters" aria-label="Rozdziały"></nav>
 </header>
-<main id="tresc"><div id="ladowanie">Ładowanie tekstu…</div></main>
+<main id="content"><div id="loading">Ładowanie tekstu…</div></main>
 <footer>
   Tekst grecki: Nestle-Aland, wyd. 28. Formatowanie (akapity, mowy, cytaty ze Starego Testamentu,
   wiersze) to opracowanie redakcyjne wymagające sprawdzenia w wydaniu krytycznym.
   Znaki aparatu (⸀ ⸂ ⸃ ⸄ ⸅ ⸆ °) są klikalne.
 </footer>
-<div id="aparat" role="dialog" aria-live="polite"></div>
+<div id="apparatus" role="dialog" aria-live="polite"></div>
 
 <script>
 // Tryb statyczny (GitHub Pages): tools/export_site.py dopisuje data-static na <html>.
@@ -191,7 +191,7 @@ const ligTekst = t => [...t].map((z, i, a) => (z in LUZ && i < a.length - 1)
 const przyciskSigla = (z, ch, v) => {
   const baza = z[0];
   const klucz = `${ch},${v},${PARA[baza] || baza}`;
-  return `<button type="button" class="sig" data-k="${esc(klucz)}" aria-label="Aparat NA28 ${esc(z)}">${esc(z)}</button>`;
+  return `<button type="button" class="siglum" data-k="${esc(klucz)}" aria-label="Aparat NA28 ${esc(z)}">${esc(z)}</button>`;
 };
 
 // Ligatury: serwer oddaje słowo jako segmenty z prefiksem rodzaju — `s` znak
@@ -236,34 +236,34 @@ function perykopa(p) {
   p.words.forEach(([ch, v, pos, tekst, segmenty], i) => {
     const k = kl(ch, v, pos);
     if (i && akapity.has(k)) { html += (linia ? '</span>' : '') + '</p><p>'; linia = false; }
-    if (strofy.has(k)) { html += (linia ? '</span>' : '') + '<span class="strofa"></span>'; linia = false; }
+    if (strofy.has(k)) { html += (linia ? '</span>' : '') + '<span class="stanza"></span>'; linia = false; }
     if (poczLinii.has(k) && !linia) { html += '<span class="linia">'; linia = true; }
     const wers = ch + ',' + v;
     if (wers !== ostatniWers) {
       ostatniWers = wers;
       if (v === 1 && ch !== ostatniRozdz) {
         ostatniRozdz = ch;
-        html += `<span class="rozdzial" id="r${ch}">${ch}</span>`;
-      } else html += `<sup class="nrw">${v}</sup>`;
+        html += `<span class="chnum" id="r${ch}">${ch}</span>`;
+      } else html += `<sup class="vnum">${v}</sup>`;
     }
-    if (mowyOd.has(k)) html += `<span class="mowca">${esc([...new Set(mowyOd.get(k))].join(' / '))}:</span>`;
+    if (mowyOd.has(k)) html += `<span class="speaker">${esc([...new Set(mowyOd.get(k))].join(' / '))}:</span>`;
     const akt = zakresy.filter(s => k >= s.a && k <= s.b);
     const mowcy = akt.filter(s => s.kind === 'mowa').map(s => s.speaker);
     const c = ['cw'];
-    if (mowcy.includes('Jezus') && mowcy.every(m => m === 'Jezus')) c.push('m-jezus');
-    else if (mowcy.length) c.push('m-inny');
+    if (mowcy.includes('Jezus') && mowcy.every(m => m === 'Jezus')) c.push('w-jesus');
+    else if (mowcy.length) c.push('w-other');
     if (akt.some(s => s.kind === 'cytat')) c.push('cyt');
     if (akt.some(s => s.kind === 'komentarz')) c.push('kom');
     const tyt = [...new Set(mowcy.concat(akt.filter(s => s.kind === 'cytat').map(s => s.ref)))]
       .filter(Boolean).join(' · ');
     html += `<span class="${c.join(' ')}" lang="grc"${tyt ? ` title="${esc(tyt)}"` : ''}>${slowoHtml(tekst, segmenty, ch, v)}</span>`;
-    if (refPo.has(k)) html += `<sup class="ref-cyt">${esc(refPo.get(k))}</sup>`;
+    if (refPo.has(k)) html += `<sup class="quote-ref">${esc(refPo.get(k))}</sup>`;
     if (konLinii.has(k) && linia) { html += '</span>'; linia = false; } else html += ' ';
   });
   html += (linia ? '</span>' : '') + '</p>';
-  return `<section class="perykopa" id="p${p.id}">
+  return `<section class="pericope" id="p${p.id}">
     <h2>${tytulHtml(p.title)}<small>${esc(p.siglum)}</small></h2>
-    <div class="tekst">${html}</div></section>`;
+    <div class="text">${html}</div></section>`;
 }
 
 // ---- opcje (zapamiętywane, ale strona działa i bez localStorage) ----
@@ -275,7 +275,7 @@ let DANE = null;
 function rysuj() {
   const wzglednie = scrollY / Math.max(1, document.documentElement.scrollHeight);
   APARAT = new Map();
-  $('#tresc').innerHTML = DANE.map(perykopa).join('');
+  $('#content').innerHTML = DANE.map(perykopa).join('');
   if (DANE) scrollTo(0, wzglednie * document.documentElement.scrollHeight);
 }
 function zastosuj(nazwa, wlaczone) {
@@ -289,8 +289,8 @@ function zastosuj(nazwa, wlaczone) {
   const pokaz = nazwa.startsWith('pokaz-');
   document.body.classList.toggle(pokaz ? nazwa : 'bez-' + nazwa, pokaz ? wlaczone : !wlaczone);
 }
-document.querySelectorAll('[data-opcja]').forEach(el => {
-  const n = el.dataset.opcja;
+document.querySelectorAll('[data-option]').forEach(el => {
+  const n = el.dataset.option;
   if (n in zapis) el.checked = zapis[n];
   zastosuj(n, el.checked);
   el.onchange = () => { zapis[n] = el.checked; zastosuj(n, el.checked); zapamietaj(); };
@@ -298,18 +298,18 @@ document.querySelectorAll('[data-opcja]').forEach(el => {
 let rozmiar = zapis.rozmiar || 1.22;
 const ustawRozmiar = d => {
   rozmiar = Math.min(1.9, Math.max(.95, rozmiar + d));
-  document.documentElement.style.setProperty('--rozmiar', rozmiar + 'rem');
+  document.documentElement.style.setProperty('--size', rozmiar + 'rem');
   zapis.rozmiar = rozmiar; zapamietaj();
 };
 ustawRozmiar(0);
-$('#wieksza').onclick = () => ustawRozmiar(.08);
-$('#mniejsza').onclick = () => ustawRozmiar(-.08);
+$('#larger').onclick = () => ustawRozmiar(.08);
+$('#smaller').onclick = () => ustawRozmiar(-.08);
 
 // ---- aparat: okienko przy klikniętym znaku ----
-const okno = $('#aparat');
+const okno = $('#apparatus');
 document.addEventListener('click', e => {
-  const b = e.target.closest('button.sig');
-  if (!b) { if (!e.target.closest('#aparat')) okno.style.display = 'none'; return; }
+  const b = e.target.closest('button.siglum');
+  if (!b) { if (!e.target.closest('#apparatus')) okno.style.display = 'none'; return; }
   const tekst = APARAT.get(b.dataset.k);
   const [ch, v] = b.dataset.k.split(',');
   okno.innerHTML = `<div class="ap-g">J ${esc(ch)},${esc(v)} · ${esc(b.textContent)}</div>${
@@ -322,7 +322,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') okno.style.display = 'none'; });
 
 // ---- pobieranie: linki znikają, gdy pliku nie ma (np. nie złożono PDF) ----
-document.querySelectorAll('a[data-plik]').forEach(a => {
+document.querySelectorAll('a[data-file]').forEach(a => {
   fetch(a.getAttribute('href'), {method: 'HEAD'})
     .then(r => { if (!r.ok) a.hidden = true; })
     .catch(() => { a.hidden = true; });
@@ -336,9 +336,9 @@ document.querySelectorAll('a[data-plik]').forEach(a => {
     if (!r.ok) throw new Error(r.status);
     DANE = await r.json();
     // bez segmentów (serwer bez RGreekL) przełącznik ligatur nic by nie robił
-    if (!DANE.some(p => p.words.some(w => w[4]))) $('#opcja-lig').style.display = 'none';
-    $('#tresc').innerHTML = DANE.map(perykopa).join('');
-    const rozdzialy = [...document.querySelectorAll('.rozdzial')].map(e => e.id.slice(1));
+    if (!DANE.some(p => p.words.some(w => w[4]))) $('#option-lig').style.display = 'none';
+    $('#content').innerHTML = DANE.map(perykopa).join('');
+    const rozdzialy = [...document.querySelectorAll('.chnum')].map(e => e.id.slice(1));
     $('#rozdzialy').innerHTML = rozdzialy.map(n => `<a href="#r${n}" data-r="${n}">${n}</a>`).join('');
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     // podświetlenie rozdziału w nawigacji
@@ -349,9 +349,9 @@ document.querySelectorAll('a[data-plik]').forEach(a => {
         linki.get(w.target.id.slice(1))?.classList.add('akt');
       }
     }, {rootMargin: '-110px 0px -75% 0px'});
-    document.querySelectorAll('.rozdzial').forEach(e => obs.observe(e));
+    document.querySelectorAll('.chnum').forEach(e => obs.observe(e));
   } catch (e) {
-    $('#tresc').innerHTML = '<div id="ladowanie">Nie udało się wczytać tekstu.</div>';
+    $('#content').innerHTML = '<div id="loading">Nie udało się wczytać tekstu.</div>';
   }
 })();
 </script>
