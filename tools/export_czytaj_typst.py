@@ -42,9 +42,9 @@ PREAMBULA = r"""// PLIK GENEROWANY — python3 tools/export_czytaj_typst.py. Nie
 #let szary  = luma(110)
 
 #set document(title: "Ewangelia według św. Jana — tekst grecki NA28")
-#set page(paper: "a5", margin: (top: 2.5cm, bottom: 2.3cm, x: 1.9cm))
-#set text(font: ("New Athena Unicode", "Libertinus Serif"), size: 11.5pt, lang: "pl", hyphenate: false)
-#set par(justify: false, leading: 0.78em, spacing: 0.95em)
+#set page(paper: "a5", margin: (top: 2.2cm, bottom: 2cm, x: 1.7cm))
+#set text(font: ("New Athena Unicode", "Libertinus Serif"), size: 9.5pt, lang: "pl", hyphenate: false)
+#set par(justify: false, leading: 0.72em, spacing: 0.85em)
 
 // słowo: kolor, pogrubienie (cytat ST — sztuczne, bo RGreekL nie ma pogrubienia) i treść;
 // box = słowo nierozdzielne (zakodowany tekst to znaki łacińskie, w których Typst
@@ -55,7 +55,7 @@ PREAMBULA = r"""// PLIK GENEROWANY — python3 tools/export_czytaj_typst.py. Nie
 #let rozdz(n) = text(size: 1.7em, weight: "bold", fill: zloto, str(n))
 #let odsylacz(s) = box(text(size: 0.62em, fill: akcent, baseline: -0.4em, s))
 // znacznik wersetu (początek lub koniec) — niewidoczny; z niego składa się adres na górze strony
-#let vm(c, v) = [#metadata((c, v)) <vs>]
+#let vm(c, v, t) = [#metadata((c, v, t)) <vs>]
 #let adres(a, b) = {
   let (c1, v1) = a
   let (c2, v2) = b
@@ -64,8 +64,8 @@ PREAMBULA = r"""// PLIK GENEROWANY — python3 tools/export_czytaj_typst.py. Nie
   else { [J #c1,#v1 – #c2,#v2] }
 }
 
-#show heading.where(level: 1): it => block(above: 1.8em, below: 0.2em, sticky: true,
-  text(size: 0.95em, tracking: 0.05em, weight: "bold", fill: akcent, it.body))
+#show heading.where(level: 1): it => block(above: 3.2em, below: 0.9em, sticky: true,
+  text(size: 1.05em, tracking: 0.04em, weight: "bold", fill: akcent, it.body))
 """
 
 STRONA_TYTULOWA = r"""
@@ -80,7 +80,7 @@ STRONA_TYTULOWA = r"""
   ]
 ]
 #page(numbering: none, header: none, footer: none)[
-  #text(size: 10pt)[
+  #text(size: 8.5pt)[
     #text(weight: "bold", fill: akcent)[Znaczenie oznaczeń]
     #v(0.4em)
     #text(fill: czerw)[Czerwień] — słowa Jezusa. \
@@ -89,7 +89,7 @@ STRONA_TYTULOWA = r"""
     #text(fill: szary)[Przygaszenie] — wtrącenie narratora. \
     #text(fill: zloto)[Małe złote znaki ⸀ ⸂ ⸃ ⸄ ⸅ ⸆ °] — miejsca aparatu krytycznego NA28 (bez not). \
     #text(fill: zloto)[Złote cyfry] — numery wersetów; duża cyfra — początek rozdziału. \
-    U góry strony: adres tekstu widocznego na stronie; u dołu: numer strony.
+    U góry strony: adres tekstu widocznego na stronie i tytuł perykopy; u dołu: numer strony.
     #v(0.6em)
     Podział na akapity, mowy, cytaty i wiersze to opracowanie redakcyjne wymagające sprawdzenia
     w wydaniu krytycznym. Greka pisana krojem RGreekL (V. E. Kooy, freeware — bez użycia
@@ -110,10 +110,11 @@ TEKST = r"""
     let ostatni = if na.len() > 0 { na.last() } else if przed.len() > 0 { przed.last() } else { none }
     let pierwszy = if na.len() > 0 { na.first() } else { ostatni }
     if ostatni != none {
-      align(center, text(size: 9pt, fill: szary, adres(pierwszy.value, ostatni.value)))
+      align(center, text(size: 8pt, fill: szary)[
+        #adres(pierwszy.value, ostatni.value) · #emph(pierwszy.value.at(2))])
     }
   },
-  footer: context align(center, text(size: 9pt, fill: szary, counter(page).display())))
+  footer: context align(center, text(size: 8pt, fill: szary, counter(page).display())))
 #counter(page).update(1)
 """
 
@@ -154,8 +155,9 @@ def perykopa(p):
     # znacznik wersetu NIE idzie do nagłówka: outline powtarza treść nagłówka i znaczniki
     # zdublowałyby się na stronach spisu; pierwszy werset ma własny znacznik tuż pod
     # nagłówkiem (nagłówek jest sticky, więc zawsze na tej samej stronie)
+    tyt = et.q(tytul_lacinski(p["title"]))
     out = [f"#heading(level: 1)[{et.esc(tytul_lacinski(p['title']))}]",
-           f"#block(above: 0pt, below: 0.7em, text(size: 0.75em, fill: szary)[{et.esc(p['siglum'].replace('-', '–'))}])"]
+           f"#block(above: 0pt, below: 1.1em, text(size: 0.8em, fill: szary)[{et.esc(p['siglum'].replace('-', '–'))}])"]
     for b in bl:
         if b["typ"] == "s":
             out.append("#v(0.6em)")
@@ -164,12 +166,12 @@ def perykopa(p):
         for s in b["slowa"]:
             poczatek = ""
             if s["nowy_wers"]:
-                poczatek += f"#vm({s['ch']}, {s['v']})"
+                poczatek += f"#vm({s['ch']}, {s['v']}, {tyt})"
                 poczatek += (f"#rozdz({s['ch']})#h(0.25em)" if s["nowy_rozdzial"]
                              else f"#nw({s['v']})#h(0.12em)")
             koniec = f"#odsylacz({et.q(s['ref_po'])})" if s["ref_po"] else ""
             if id(s) in koncowe:
-                koniec += f"#vm({s['ch']}, {s['v']})"
+                koniec += f"#vm({s['ch']}, {s['v']}, {tyt})"
             czesci.append(poczatek + slowo(s) + koniec)
         tekst = " ".join(czesci)
         if b["typ"] == "w":
