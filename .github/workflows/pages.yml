@@ -1,10 +1,6 @@
-# Publikacja statycznej wersji przeglądarki (browser/) na GitHub Pages.
-#
-# Wymaga jednorazowego włączenia w repozytorium:
-#   Settings → Pages → Build and deployment → Source: "GitHub Actions".
-#
-# Budowanie: python3 (biblioteka standardowa) — baza SQLite z data/*.json,
-# złożenie PDF (typst), ePUB (pandoc) i eksport statyczny do site/ (tools/export_site.py).
+# Publishes the static site (build/site) to GitHub Pages.
+# One-time setup: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+# The build is `make site`, which runs inside the repository's nix-shell.
 name: GitHub Pages
 
 on:
@@ -26,27 +22,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: typst-community/setup-typst@v5
-      - name: Zainstaluj pandoc
-        run: sudo apt-get update && sudo apt-get install -y pandoc
-      - name: Zbuduj bazę, złóż PDF, ePUB i stronę statyczną
-        run: |
-          make build
-          python3 tools/export_typst.py
-          typst compile --font-path . egzegeza.typ egzegeza.pdf
-          make epub
-      - name: Złóż ePUB tekstu do czytania (czytaj.html)
-        run: make czytaj-epub
-      - name: Złóż PDF tekstu do czytania (czytaj.html)
-        run: make czytaj-pdf
-      - name: Zbuduj stronę statyczną
-        run: make site
-      # include-hidden-files: od v4 ta akcja wyklucza z artefaktu pliki
-      # zaczynajace sie kropka, a tools/export_site.py zapisuje .nojekyll.
-      # Bez tego przelacznika plik wypada po cichu i Pages wlacza Jekylla.
+      - uses: cachix/install-nix-action@v31
+        with:
+          nix_path: nixpkgs=channel:nixos-unstable
+      - run: make check
+      - run: make site
+      # include-hidden-files: since v4 the action drops dotfiles from the artifact,
+      # and export_site.py writes .nojekyll; without it Pages would run Jekyll.
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: build/site
           include-hidden-files: true
 
   deploy:

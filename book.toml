@@ -1,0 +1,23 @@
+# The only per-book configuration. Everything under src/, web/, assets/ and
+# Makefile is identical across book repositories; this file and data/ differ.
+
+[book]
+slug           = "john"                              # file-name stem, repo name
+abbrev         = "J"                                 # Polish siglum prefix: "J 1,1"
+name           = "Ewangelia według św. Jana"
+exegesis_name  = "Egzegeza Ewangelii według św. Jana"
+greek_title    = "ΚΑΤΑ ΙΩΑΝΝΗΝ (według Jana)"
+chapters       = 21
+text_book_id   = 500                                 # book number in data/text.sqlite
+repo           = "placek/john"
+port           = 8007
+
+# Parts of the book: navigation groups and divider pages.
+# A pericope belongs to the last part whose `from` (chapter, verse) is <= its start.
+[[parts]]
+name = "Księga Znaków"
+from = [1, 1]
+
+[[parts]]
+name = "Księga Męki"
+from = [13, 1]

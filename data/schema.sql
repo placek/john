@@ -1,30 +1,30 @@
 
 -- ============================================================
---  EGZEGEZA EWANGELII WEDŁUG ŚW. JANA — schemat bazy (SQLite)
---  Warstwy:
---    1. kanon        : book, verse
---    2. perykopa     : pericope
---    3. komentarz    : section (drzewo), commentary_block, analysis_unit
---    4. słowniki     : lexeme, semitic_term (+ powiązania, wystąpienia)
---    5. aparat       : scripture_ref, textual_note, work, citation
---    6. przekroje    : theme (+ theme_link)
---    7. warsztat     : meta, revision_log, FTS5, widoki
---  Wymaga SQLite >= 3.37 (STRICT). Zalecane: PRAGMA foreign_keys = ON;
+--  BIBLICAL EXEGESIS — database schema (SQLite)
+--  Layers:
+--    1. canon        : book, verse
+--    2. pericope     : pericope
+--    3. commentary   : section (tree), commentary_block, analysis_unit
+--    4. dictionaries : lexeme, semitic_term (+ links, occurrences)
+--    5. apparatus    : scripture_ref, textual_note, work, citation
+--    6. cross-cuts   : theme (+ theme_link)
+--    7. workshop     : meta, revision_log, FTS5, views
+--  Requires SQLite >= 3.37 (STRICT). Recommended: PRAGMA foreign_keys = ON;
 -- ============================================================
 
 PRAGMA foreign_keys = ON;
 
 -- ------------------------------------------------------------
--- 0. Metadane projektu
+-- 0. Project metadata
 -- ------------------------------------------------------------
 CREATE TABLE meta (
     key   TEXT PRIMARY KEY,
     value TEXT
 ) STRICT;
 
--- Wprowadzenie do całej księgi (nie-perykopa): drzewo sekcji jak w section,
--- lecz bez zakotwiczenia w pericope. Tytuł/motto/akapit wiodący — w meta
--- (intro_title, intro_motto, intro_lead).
+-- Introduction to the whole book (not a pericope): a section tree like
+-- `section`, but not anchored to a pericope. Title/motto/lead paragraph
+-- live in meta (intro_title, intro_motto, intro_lead).
 CREATE TABLE intro_section (
     id        INTEGER PRIMARY KEY,
     parent_id INTEGER REFERENCES intro_section(id) ON DELETE CASCADE,
@@ -34,31 +34,31 @@ CREATE TABLE intro_section (
 ) STRICT;
 
 -- ------------------------------------------------------------
--- 1. KANON
+-- 1. CANON
 -- ------------------------------------------------------------
 CREATE TABLE book (
     id          INTEGER PRIMARY KEY,
-    abbrev_pl   TEXT NOT NULL UNIQUE,          -- 'J', 'Rdz', 'Wj', '1 Kor'
+    abbrev_pl   TEXT NOT NULL UNIQUE,          -- 'Rdz', 'Wj', '1 Kor'
     name_pl     TEXT NOT NULL,
-    testament   TEXT NOT NULL CHECK (testament IN ('ST','NT')),
+    testament   TEXT NOT NULL CHECK (testament IN ('OT','NT')),
     canon_order INTEGER
 ) STRICT;
 
--- Werset kanoniczny: jedna krotka na werset; tekst grecki wg NA28
--- oraz przekład roboczy (własny, dosłowny). Wersety ST/innych ksiąg
--- mogą nie mieć wierszy — odniesienia trzymają współrzędne, nie FK.
+-- Canonical verse: one row per verse; Greek text per NA28 plus the working
+-- translation (own, literal). Verses of the OT/other books may have no rows —
+-- references hold coordinates, not FKs.
 CREATE TABLE verse (
     id              INTEGER PRIMARY KEY,
     book_id         INTEGER NOT NULL REFERENCES book(id),
     chapter         INTEGER NOT NULL,
     verse_num       INTEGER NOT NULL,
     text_greek      TEXT,                      -- NA28
-    text_working_pl TEXT,                      -- przekład roboczy
+    text_working_pl TEXT,                      -- working translation
     UNIQUE (book_id, chapter, verse_num)
 ) STRICT;
 
 -- ------------------------------------------------------------
--- 2. PERYKOPA
+-- 2. PERICOPE
 -- ------------------------------------------------------------
 CREATE TABLE pericope (
     id            INTEGER PRIMARY KEY,
@@ -67,39 +67,39 @@ CREATE TABLE pericope (
     verse_start   INTEGER NOT NULL,
     chapter_end   INTEGER NOT NULL,
     verse_end     INTEGER NOT NULL,
-    title         TEXT NOT NULL,               -- 'Prolog'
+    title         TEXT NOT NULL,               -- e.g. 'Prologus (Prolog)'
     motto         TEXT,                        -- 'In principio erat Verbum…'
-    status        TEXT NOT NULL DEFAULT 'szkic'
-                  CHECK (status IN ('szkic','w_opracowaniu','ukonczona','do_rewizji')),
-    position      INTEGER,                     -- kolejność w księdze
-    source_url    TEXT,                        -- np. link deepbible
+    status        TEXT NOT NULL DEFAULT 'draft'
+                  CHECK (status IN ('draft','in_progress','complete','needs_revision')),
+    position      INTEGER,                     -- order in the book
+    source_url    TEXT,                        -- e.g. a deepbible link
     created_at    TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
     CHECK (chapter_start*1000 + verse_start <= chapter_end*1000 + verse_end)
 ) STRICT;
 
 -- ------------------------------------------------------------
--- 3. KOMENTARZ
+-- 3. COMMENTARY
 -- ------------------------------------------------------------
--- Sekcje dokumentu (I–VII, Zakończenie, Nota) jako drzewo:
--- parent_id = NULL  -> sekcja główna; inaczej podsekcja.
+-- Document sections (I–VII, Conclusion, Note) as a tree:
+-- parent_id = NULL  -> top-level section; otherwise a subsection.
 CREATE TABLE section (
     id           INTEGER PRIMARY KEY,
     pericope_id  INTEGER NOT NULL REFERENCES pericope(id) ON DELETE CASCADE,
     parent_id    INTEGER REFERENCES section(id) ON DELETE CASCADE,
     section_type TEXT NOT NULL CHECK (section_type IN
-                 ('filologia','kontekst','teologia','autor_ludzki','autor_bozy',
-                  'odniesienia','patrystyka','recepcja','zakonczenie','nota','inne')),
+                 ('philology','context','theology','human_author','divine_author',
+                  'references','patristics','reception','conclusion','note','other')),
     title        TEXT,
-    body_md      TEXT,                         -- treść w Markdown (NULL = kontener)
+    body_md      TEXT,                         -- content in Markdown (NULL = container)
     position     INTEGER NOT NULL DEFAULT 0,
     created_at   TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
 ) STRICT;
 
--- Blok komentarza wersetowego: 'w. 1', 'w. 6–8' — zakres wersetów
--- wewnątrz sekcji filologicznej, z tekstem greckim jak wydrukowano
--- i przekładem roboczym całego zakresu.
+-- Verse-commentary block: 'w. 1', 'w. 6–8' — a verse range inside the
+-- philology section, with the Greek text as printed and the working
+-- translation of the whole range.
 CREATE TABLE commentary_block (
     id                     INTEGER PRIMARY KEY,
     section_id             INTEGER NOT NULL REFERENCES section(id) ON DELETE CASCADE,
@@ -116,13 +116,14 @@ CREATE TABLE commentary_block (
     CHECK (chapter_start*1000 + verse_start <= chapter_end*1000 + verse_end)
 ) STRICT;
 
--- Jednostka analizy: najmniejszy klocek egzegezy — zwykle fraza grecka
--- + akapit analizy. phrase_greek = NULL oznacza uwagę ogólną do bloku.
+-- Analysis unit: the smallest building block of exegesis — usually a Greek
+-- phrase + an analysis paragraph. phrase_greek = NULL marks a general
+-- remark on the block.
 CREATE TABLE analysis_unit (
     id                   INTEGER PRIMARY KEY,
     block_id             INTEGER NOT NULL REFERENCES commentary_block(id) ON DELETE CASCADE,
     phrase_greek         TEXT,                 -- 'πρὸς τὸν θεόν'
-    phrase_translation_pl TEXT,                -- 'u Boga, dosł. „ku Bogu"'
+    phrase_translation_pl TEXT,                -- 'u Boga, dosł. „ku Bogu"' (Polish gloss)
     body_md              TEXT NOT NULL,
     position             INTEGER NOT NULL DEFAULT 0,
     created_at           TEXT NOT NULL DEFAULT (datetime('now')),
@@ -130,15 +131,15 @@ CREATE TABLE analysis_unit (
 ) STRICT;
 
 -- ------------------------------------------------------------
--- 4. SŁOWNIKI (wielokrotnego użytku w całej Ewangelii)
+-- 4. DICTIONARIES (reusable across the whole book)
 -- ------------------------------------------------------------
 CREATE TABLE lexeme (
     id         INTEGER PRIMARY KEY,
     lemma      TEXT NOT NULL UNIQUE,           -- 'λόγος'
     translit   TEXT,                           -- 'logos'
-    pos        TEXT,                           -- część mowy
-    gloss_pl   TEXT,                           -- krótkie znaczenie
-    article_md TEXT,                           -- hasło zbiorcze (rozwijane)
+    pos        TEXT,                           -- part of speech
+    gloss_pl   TEXT,                           -- short meaning
+    article_md TEXT,                           -- collective entry (expandable)
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 ) STRICT;
@@ -153,7 +154,7 @@ CREATE TABLE semitic_term (
     UNIQUE (term, lang)
 ) STRICT;
 
--- Podwójne dno grecko-semickie: λόγος ↔ דָּבָר, δόξα ↔ כָּבוֹד itd.
+-- Greek-Semitic double bottom: λόγος ↔ דָּבָר, δόξα ↔ כָּבוֹד etc.
 CREATE TABLE lexeme_semitic (
     lexeme_id     INTEGER NOT NULL REFERENCES lexeme(id) ON DELETE CASCADE,
     semitic_id    INTEGER NOT NULL REFERENCES semitic_term(id) ON DELETE CASCADE,
@@ -161,8 +162,8 @@ CREATE TABLE lexeme_semitic (
     PRIMARY KEY (lexeme_id, semitic_id)
 ) STRICT;
 
--- Wystąpienie leksemu w wersecie; opcjonalnie spięte z jednostką
--- analizy, w której jest omawiane. Daje mapę semantyczną słów-kluczy.
+-- Occurrence of a lexeme in a verse; optionally tied to the analysis unit
+-- that discusses it. Gives a semantic map of key words.
 CREATE TABLE lexeme_occurrence (
     id               INTEGER PRIMARY KEY,
     lexeme_id        INTEGER NOT NULL REFERENCES lexeme(id) ON DELETE CASCADE,
@@ -173,9 +174,9 @@ CREATE TABLE lexeme_occurrence (
 ) STRICT;
 
 -- ------------------------------------------------------------
--- 5. APARAT: odniesienia, warianty, autorzy
+-- 5. APPARATUS: references, variants, authors
 -- ------------------------------------------------------------
--- Odniesienie biblijne. Źródło = dokładnie jedno z trzech (CHECK).
+-- Scripture reference. Source = exactly one of the three (CHECK).
 CREATE TABLE scripture_ref (
     id                   INTEGER PRIMARY KEY,
     pericope_id          INTEGER REFERENCES pericope(id)      ON DELETE CASCADE,
@@ -188,38 +189,38 @@ CREATE TABLE scripture_ref (
     target_verse_end     INTEGER,
     target_label         TEXT NOT NULL,        -- 'Wj 34,6', 'Ps 33(32),6'
     relation             TEXT NOT NULL CHECK (relation IN
-                         ('cytat','aluzja','typologia','paralela',
-                          'kontrast','rozwiniecie','tlo','por')),
+                         ('quotation','allusion','typology','parallel',
+                          'contrast','elaboration','background','compare')),
     note_md              TEXT,
     CHECK ((pericope_id IS NOT NULL) + (section_id IS NOT NULL)
          + (analysis_unit_id IS NOT NULL) = 1)
 ) STRICT;
 
--- Nota krytyki tekstu (warianty, interpunkcja).
+-- Textual-criticism note (variants, punctuation).
 CREATE TABLE textual_note (
     id            INTEGER PRIMARY KEY,
     verse_id      INTEGER NOT NULL REFERENCES verse(id) ON DELETE CASCADE,
     lemma_text    TEXT NOT NULL,               -- 'ὃ γέγονεν'
-    issue         TEXT NOT NULL,               -- 'interpunkcja', 'wariant lekcji'
-    readings_md   TEXT,                        -- lekcje i świadkowie
-    assessment_md TEXT                         -- ocena
+    issue         TEXT NOT NULL,               -- 'interpunkcja' (punctuation), 'wariant lekcji' (variant reading)
+    readings_md   TEXT,                        -- readings and witnesses
+    assessment_md TEXT                         -- assessment
 ) STRICT;
 
--- Dzieła i autorzy (patrystyka, scholastyka, magisterium, literatura).
+-- Works and authors (patristic, scholastic, magisterium, literature).
 CREATE TABLE work (
     id        INTEGER PRIMARY KEY,
     author    TEXT,
-    title     TEXT,                            -- tytuł oryginalny
-    title_pl  TEXT,                            -- tytuł polski
+    title     TEXT,                            -- original title
+    title_pl  TEXT,                            -- Polish title
     century   TEXT,                            -- 'II', 'XIII', 'XX'
     tradition TEXT CHECK (tradition IN
-              ('patrystyka','scholastyka','magisterium','wspolczesna',
-               'judaizm','filozofia_antyczna','inna')),
+              ('patristic','scholastic','magisterium','modern',
+               'jewish','ancient_philosophy','other')),
     CHECK (author IS NOT NULL OR title IS NOT NULL),
     UNIQUE (author, title)
 ) STRICT;
 
--- Cytowanie dzieła w konkretnym miejscu komentarza (źródło: jedno z trzech).
+-- Citation of a work at a specific place in the commentary (source: one of three).
 CREATE TABLE citation (
     id               INTEGER PRIMARY KEY,
     work_id          INTEGER NOT NULL REFERENCES work(id) ON DELETE CASCADE,
@@ -233,16 +234,16 @@ CREATE TABLE citation (
 ) STRICT;
 
 -- ------------------------------------------------------------
--- 6. PRZEKROJE TEMATYCZNE
+-- 6. THEMATIC CROSS-CUTS
 -- ------------------------------------------------------------
 CREATE TABLE theme (
     id             INTEGER PRIMARY KEY,
-    name           TEXT NOT NULL UNIQUE,       -- 'ἦν / ἐγένετο — trwanie a stawanie się'
+    name           TEXT NOT NULL UNIQUE,       -- 'ἦν / ἐγένετο — trwanie a stawanie się' (a Polish theme name)
     description_md TEXT
 ) STRICT;
 
--- Nić tematyczna przypięta do perykopy / sekcji / bloku / jednostki
--- (dokładnie jedno źródło).
+-- Thematic thread attached to a pericope / section / block / unit
+-- (exactly one source).
 CREATE TABLE theme_link (
     id               INTEGER PRIMARY KEY,
     theme_id         INTEGER NOT NULL REFERENCES theme(id) ON DELETE CASCADE,
@@ -255,7 +256,7 @@ CREATE TABLE theme_link (
 ) STRICT;
 
 -- ------------------------------------------------------------
--- 7. WARSZTAT: dziennik zmian
+-- 7. WORKSHOP: revision log
 -- ------------------------------------------------------------
 CREATE TABLE revision_log (
     id         INTEGER PRIMARY KEY,
@@ -266,7 +267,7 @@ CREATE TABLE revision_log (
 ) STRICT;
 
 -- ------------------------------------------------------------
--- INDEKSY (SQLite nie indeksuje FK automatycznie)
+-- INDEXES (SQLite does not index FKs automatically)
 -- ------------------------------------------------------------
 CREATE INDEX idx_section_pericope ON section(pericope_id, position);
 CREATE INDEX idx_section_parent   ON section(parent_id);
@@ -283,7 +284,7 @@ CREATE INDEX idx_theme_link_theme ON theme_link(theme_id);
 CREATE INDEX idx_txtnote_verse    ON textual_note(verse_id);
 
 -- ------------------------------------------------------------
--- TRIGGERY updated_at
+-- updated_at TRIGGERS
 -- ------------------------------------------------------------
 CREATE TRIGGER trg_pericope_upd AFTER UPDATE ON pericope
 BEGIN UPDATE pericope SET updated_at = datetime('now') WHERE id = NEW.id; END;
@@ -301,13 +302,13 @@ CREATE TRIGGER trg_lexeme_upd AFTER UPDATE ON lexeme
 BEGIN UPDATE lexeme SET updated_at = datetime('now') WHERE id = NEW.id; END;
 
 -- ------------------------------------------------------------
--- PEŁNOTEKSTOWE WYSZUKIWANIE (FTS5)
--- Uwaga: remove_diacritics działa tylko dla znaków łacińskich
--- rozkładalnych (ó, é, á...). Grekę, hebrajski i polskie „ł"
--- wyszukuj w pełnym zapisie: MATCH 'λόγος', MATCH 'światłość'.
+-- FULL-TEXT SEARCH (FTS5)
+-- Note: remove_diacritics works only for decomposable Latin characters
+-- (ó, é, á...). Search Greek, Hebrew and the Polish „ł" in full
+-- spelling: MATCH 'λόγος', MATCH 'światłość'.
 -- ------------------------------------------------------------
-CREATE VIRTUAL TABLE fts_tresc USING fts5(
-    tekst,
+CREATE VIRTUAL TABLE fts_content USING fts5(
+    body,
     entity    UNINDEXED,
     entity_id UNINDEXED,
     tokenize = "unicode61 remove_diacritics 2"
@@ -315,17 +316,17 @@ CREATE VIRTUAL TABLE fts_tresc USING fts5(
 
 -- analysis_unit -> FTS
 CREATE TRIGGER trg_fts_unit_ins AFTER INSERT ON analysis_unit BEGIN
-    INSERT INTO fts_tresc(tekst, entity, entity_id)
+    INSERT INTO fts_content(body, entity, entity_id)
     VALUES (coalesce(NEW.phrase_greek,'') || ' ' ||
             coalesce(NEW.phrase_translation_pl,'') || ' ' || NEW.body_md,
             'analysis_unit', NEW.id);
 END;
 CREATE TRIGGER trg_fts_unit_del AFTER DELETE ON analysis_unit BEGIN
-    DELETE FROM fts_tresc WHERE entity='analysis_unit' AND entity_id=OLD.id;
+    DELETE FROM fts_content WHERE entity='analysis_unit' AND entity_id=OLD.id;
 END;
 CREATE TRIGGER trg_fts_unit_upd AFTER UPDATE ON analysis_unit BEGIN
-    DELETE FROM fts_tresc WHERE entity='analysis_unit' AND entity_id=OLD.id;
-    INSERT INTO fts_tresc(tekst, entity, entity_id)
+    DELETE FROM fts_content WHERE entity='analysis_unit' AND entity_id=OLD.id;
+    INSERT INTO fts_content(body, entity, entity_id)
     VALUES (coalesce(NEW.phrase_greek,'') || ' ' ||
             coalesce(NEW.phrase_translation_pl,'') || ' ' || NEW.body_md,
             'analysis_unit', NEW.id);
@@ -334,65 +335,65 @@ END;
 -- section -> FTS
 CREATE TRIGGER trg_fts_section_ins AFTER INSERT ON section
 WHEN NEW.body_md IS NOT NULL BEGIN
-    INSERT INTO fts_tresc(tekst, entity, entity_id)
+    INSERT INTO fts_content(body, entity, entity_id)
     VALUES (coalesce(NEW.title,'') || ' ' || NEW.body_md, 'section', NEW.id);
 END;
 CREATE TRIGGER trg_fts_section_del AFTER DELETE ON section BEGIN
-    DELETE FROM fts_tresc WHERE entity='section' AND entity_id=OLD.id;
+    DELETE FROM fts_content WHERE entity='section' AND entity_id=OLD.id;
 END;
 CREATE TRIGGER trg_fts_section_upd AFTER UPDATE ON section BEGIN
-    DELETE FROM fts_tresc WHERE entity='section' AND entity_id=OLD.id;
-    INSERT INTO fts_tresc(tekst, entity, entity_id)
+    DELETE FROM fts_content WHERE entity='section' AND entity_id=OLD.id;
+    INSERT INTO fts_content(body, entity, entity_id)
     SELECT coalesce(NEW.title,'') || ' ' || NEW.body_md, 'section', NEW.id
     WHERE NEW.body_md IS NOT NULL;
 END;
 
--- commentary_block -> FTS (greka + przekład)
+-- commentary_block -> FTS (Greek + translation)
 CREATE TRIGGER trg_fts_block_ins AFTER INSERT ON commentary_block BEGIN
-    INSERT INTO fts_tresc(tekst, entity, entity_id)
+    INSERT INTO fts_content(body, entity, entity_id)
     VALUES (NEW.label || ' ' || coalesce(NEW.greek_text,'') || ' ' ||
             coalesce(NEW.working_translation_pl,''), 'commentary_block', NEW.id);
 END;
 CREATE TRIGGER trg_fts_block_del AFTER DELETE ON commentary_block BEGIN
-    DELETE FROM fts_tresc WHERE entity='commentary_block' AND entity_id=OLD.id;
+    DELETE FROM fts_content WHERE entity='commentary_block' AND entity_id=OLD.id;
 END;
 CREATE TRIGGER trg_fts_block_upd AFTER UPDATE ON commentary_block BEGIN
-    DELETE FROM fts_tresc WHERE entity='commentary_block' AND entity_id=OLD.id;
-    INSERT INTO fts_tresc(tekst, entity, entity_id)
+    DELETE FROM fts_content WHERE entity='commentary_block' AND entity_id=OLD.id;
+    INSERT INTO fts_content(body, entity, entity_id)
     VALUES (NEW.label || ' ' || coalesce(NEW.greek_text,'') || ' ' ||
             coalesce(NEW.working_translation_pl,''), 'commentary_block', NEW.id);
 END;
 
 -- lexeme -> FTS
 CREATE TRIGGER trg_fts_lexeme_ins AFTER INSERT ON lexeme BEGIN
-    INSERT INTO fts_tresc(tekst, entity, entity_id)
+    INSERT INTO fts_content(body, entity, entity_id)
     VALUES (NEW.lemma || ' ' || coalesce(NEW.translit,'') || ' ' ||
             coalesce(NEW.gloss_pl,'') || ' ' || coalesce(NEW.article_md,''),
             'lexeme', NEW.id);
 END;
 CREATE TRIGGER trg_fts_lexeme_del AFTER DELETE ON lexeme BEGIN
-    DELETE FROM fts_tresc WHERE entity='lexeme' AND entity_id=OLD.id;
+    DELETE FROM fts_content WHERE entity='lexeme' AND entity_id=OLD.id;
 END;
 CREATE TRIGGER trg_fts_lexeme_upd AFTER UPDATE ON lexeme BEGIN
-    DELETE FROM fts_tresc WHERE entity='lexeme' AND entity_id=OLD.id;
-    INSERT INTO fts_tresc(tekst, entity, entity_id)
+    DELETE FROM fts_content WHERE entity='lexeme' AND entity_id=OLD.id;
+    INSERT INTO fts_content(body, entity, entity_id)
     VALUES (NEW.lemma || ' ' || coalesce(NEW.translit,'') || ' ' ||
             coalesce(NEW.gloss_pl,'') || ' ' || coalesce(NEW.article_md,''),
             'lexeme', NEW.id);
 END;
 
 -- ------------------------------------------------------------
--- WIDOKI
+-- VIEWS
 -- ------------------------------------------------------------
--- Werset z siglum ('J 1,14')
+-- Verse with its siglum ('Rdz 1,14')
 CREATE VIEW v_verse AS
 SELECT v.id,
        b.abbrev_pl || ' ' || v.chapter || ',' || v.verse_num AS siglum,
        v.text_greek, v.text_working_pl, v.book_id, v.chapter, v.verse_num
 FROM verse v JOIN book b ON b.id = v.book_id;
 
--- Spis perykop z licznikami
-CREATE VIEW v_spis_perykop AS
+-- Pericope index with counts
+CREATE VIEW v_pericope_index AS
 SELECT p.id,
        b.abbrev_pl || ' ' ||
        CASE WHEN p.chapter_start = p.chapter_end
@@ -402,18 +403,18 @@ SELECT p.id,
        END AS siglum,
        p.title, p.motto, p.status,
        (SELECT count(*) FROM section s
-         WHERE s.pericope_id = p.id)                             AS sekcje,
+         WHERE s.pericope_id = p.id)                             AS sections,
        (SELECT count(*) FROM commentary_block cb
          JOIN section s2 ON s2.id = cb.section_id
-        WHERE s2.pericope_id = p.id)                             AS bloki,
+        WHERE s2.pericope_id = p.id)                             AS blocks,
        (SELECT count(*) FROM analysis_unit u
          JOIN commentary_block cb2 ON cb2.id = u.block_id
          JOIN section s3 ON s3.id = cb2.section_id
-        WHERE s3.pericope_id = p.id)                             AS jednostki
+        WHERE s3.pericope_id = p.id)                             AS units
 FROM pericope p JOIN book b ON b.id = p.book_id
 ORDER BY p.book_id, p.chapter_start, p.verse_start;
 
--- Przynależność wersetów do perykop (po zakresie)
+-- Membership of verses in pericopes (by range)
 CREATE VIEW v_pericope_verse AS
 SELECT p.id AS pericope_id, v.id AS verse_id, v.chapter, v.verse_num
 FROM pericope p
@@ -422,20 +423,20 @@ JOIN verse v ON v.book_id = p.book_id
      BETWEEN (p.chapter_start*1000 + p.verse_start)
          AND (p.chapter_end*1000  + p.verse_end);
 
--- Leksykon z listą wystąpień
-CREATE VIEW v_leksykon AS
+-- Lexicon with the list of occurrences
+CREATE VIEW v_lexicon AS
 SELECT l.id, l.lemma, l.translit, l.pos, l.gloss_pl,
        (SELECT group_concat(b.abbrev_pl || ' ' || v.chapter || ',' || v.verse_num, '; ')
           FROM lexeme_occurrence o
           JOIN verse v ON v.id = o.verse_id
           JOIN book  b ON b.id = v.book_id
-         WHERE o.lexeme_id = l.id) AS wystapienia
+         WHERE o.lexeme_id = l.id) AS occurrences
 FROM lexeme l;
 
 -- ------------------------------------------------------------
--- 8. KATENA PATRYSTYCZNA
---    Komentarz Ojca Kościoła przypięty do bloku wersetowego
---    (lub całej perykopy). work = autor+dzieło, locus = miejsce.
+-- 8. PATRISTIC CATENA
+--    A Church Father's comment attached to a verse block
+--    (or to the whole pericope). work = author+work, locus = place.
 -- ------------------------------------------------------------
 CREATE TABLE patristic_comment (
     id          INTEGER PRIMARY KEY,
@@ -443,7 +444,7 @@ CREATE TABLE patristic_comment (
     pericope_id INTEGER REFERENCES pericope(id)         ON DELETE CASCADE,
     block_id    INTEGER REFERENCES commentary_block(id) ON DELETE CASCADE,
     locus       TEXT,                          -- 'Tract. in Io. 1,17'
-    body_md     TEXT NOT NULL,                 -- parafraza/streszczenie + cytaty
+    body_md     TEXT NOT NULL,                 -- paraphrase/summary + quotations
     position    INTEGER NOT NULL DEFAULT 0,
     created_at  TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
@@ -458,21 +459,21 @@ BEGIN UPDATE patristic_comment SET updated_at = datetime('now') WHERE id = NEW.i
 
 -- patristic_comment -> FTS
 CREATE TRIGGER trg_fts_patristic_ins AFTER INSERT ON patristic_comment BEGIN
-    INSERT INTO fts_tresc(tekst, entity, entity_id)
+    INSERT INTO fts_content(body, entity, entity_id)
     VALUES (coalesce(NEW.locus,'') || ' ' || NEW.body_md, 'patristic_comment', NEW.id);
 END;
 CREATE TRIGGER trg_fts_patristic_del AFTER DELETE ON patristic_comment BEGIN
-    DELETE FROM fts_tresc WHERE entity='patristic_comment' AND entity_id=OLD.id;
+    DELETE FROM fts_content WHERE entity='patristic_comment' AND entity_id=OLD.id;
 END;
 CREATE TRIGGER trg_fts_patristic_upd AFTER UPDATE ON patristic_comment BEGIN
-    DELETE FROM fts_tresc WHERE entity='patristic_comment' AND entity_id=OLD.id;
-    INSERT INTO fts_tresc(tekst, entity, entity_id)
+    DELETE FROM fts_content WHERE entity='patristic_comment' AND entity_id=OLD.id;
+    INSERT INTO fts_content(body, entity, entity_id)
     VALUES (coalesce(NEW.locus,'') || ' ' || NEW.body_md, 'patristic_comment', NEW.id);
 END;
 
--- Katena: blok -> autor -> komentarz
+-- Catena: block -> author -> comment
 CREATE VIEW v_catena AS
-SELECT b.label AS blok, w.author AS autor, w.title AS dzielo,
+SELECT b.label AS block, w.author AS author, w.title AS work,
        p.locus, p.body_md, p.position
 FROM patristic_comment p
 JOIN work w ON w.id = p.work_id
