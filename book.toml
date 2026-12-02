@@ -21,3 +21,16 @@ from = [1, 1]
 [[parts]]
 name = "Księga Męki"
 from = [13, 1]
+
+# Source-text builders (src/text_build.py, src/morphgnt_import.py).
+[text]
+na_module      = "jn"                                # ../na/<na_module>.sqlite: words, strong, interlinear, red
+morphgnt_file  = "64-Jn-morphgnt.txt"                # file in github.com/morphgnt/sblgnt
+# Vulgate verses that the Clementine numbering joins but the critical text splits.
+# Each entry cuts Latin verse `verse` of `chapter` before the first occurrence of `marker`
+# into verse N and N+1; the remaining Latin verses of that chapter shift by +1.
+# John needs none. Matthew uses:
+#   [[text.vulgate_splits]]
+#   chapter = 17
+#   verse   = 14
+#   marker  = "dicens:"

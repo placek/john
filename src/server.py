@@ -1,13 +1,29 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Przeglądarka egzegezy Ewangelii Jana — bardzo prosty serwer.
+Web browser for the exegesis database: a very small server.
 
-Uruchomienie:   python3 browser/app.py   (lub: make serve)
-Potem:          http://localhost:8000
+Run:    python3 src/server.py   (or: make serve)    PORT=... overrides book.toml
+Then:   http://localhost:<port>
 
-Bez zależności zewnętrznych (tylko biblioteka standardowa).
-Baza jest otwierana w trybie tylko do odczytu.
+Standard library only. Databases are opened read-only: the exegesis database
+(build/exegesis.sqlite) is the main connection and the source-text database
+(data/text.sqlite) is ATTACHed as `source`, so one query can join exegesis
+with text.
+
+Endpoints (the static site, src/export_site.py, writes the same payloads
+as api/*.json):
+  /api/book         book facts from book.toml (+ download file names)
+  /api/intro        introduction to the whole book
+  /api/pericopes    pericope list (with siglum and `part`)
+  /api/pericope?id=N
+  /api/search?q=...
+  /api/lexicon
+  /api/themes
+  /api/reading      the whole book for continuous reading (reader.html)
+
+Static pages come from web/, downloadable artifacts (PDF/ePUB) from build/,
+fonts from assets/fonts.
 """
 import html
 import html.parser
@@ -15,192 +31,199 @@ import http.server
 import itertools
 import json
 import os
-import pathlib
 import re
 import socketserver
 import sqlite3
-import sys
 import unicodedata
 import urllib.parse
 
-HERE = pathlib.Path(__file__).resolve().parent          # browser/
-ROOT = HERE.parent
-DB = ROOT / "data" / "egzegeza_jana.sqlite"
-# Baza źródłowa tekstu: interlinia grecko-polska (words), aparat (commentaries)
-# i Wulgata (latin_verses). Ewangelia Jana ma w niej numer księgi 500.
-# Dołączamy ją do połączenia przez ATTACH jako `zrodlo` — jedno połączenie
-# obsługuje obie bazy, a zapytania mogą łączyć egzegezę z tekstem w SQL.
-DB_TEKST = ROOT / "db.sqlite"
-MA_TEKST = DB_TEKST.exists()
-KSIEGA_JANA = 500
-PORT = int(os.environ.get("PORT", "8000"))
+import book
 
-# ---- krój RGreekL: greka pisana ligaturami ---------------------------------
-# Silnik (tools/rgreekl.py) i krój (rgreek.ttf) leżą w repozytorium, bo CI
-# buduje stronę i PDF z samego checkoutu — trzymane obok, w ../rgreekl, były
-# niewidoczne dla runnera i ligatury cicho znikały z Pages i z PDF.
-# Krój jest freeware Vernona E. Kooya: wolno rozprowadzać i osadzać
-# w dokumencie, nie wolno modyfikować ani używać komercyjnie.
-# RGREEKL_DIR nadal nadpisuje jedno i drugie, gdy silnik trzymasz poza repo.
-# Gdy silnika nie ma, pole greek_rgreekl jest None i przeglądarka rysuje
-# zwykłą grekę Unicode — nic się nie psuje.
-_RGREEKL_ZEWN = os.environ.get("RGREEKL_DIR")
-RGREEKL_DIR = pathlib.Path(_RGREEKL_ZEWN) if _RGREEKL_ZEWN else ROOT / "tools"
-RGREEKL_FONT = (RGREEKL_DIR if _RGREEKL_ZEWN else ROOT) / "rgreek.ttf"
-RGREEKL_RODZINA = "Rgreekl2"          # nazwa rodziny w rgreek.ttf
+DB = book.EXEGESIS_DB
+TEXT_DB = book.TEXT_DB
+HAS_TEXT = TEXT_DB.exists()
+PORT = int(os.environ.get("PORT", book.PORT))
 
+# Speaker string of the spans table for the words of Jesus (data, Polish).
+JESUS_SPEAKER = "Jezus"
 
-def _wczytaj_rgreekl():
-    """(modul, ustawienia) albo None. Ustawienia = domyślne skryptu, czyli to,
-    co rgreekl.py robi wywołany bez argumentów."""
-    if not (RGREEKL_DIR / "rgreekl.py").exists():
-        return None
-    if str(RGREEKL_DIR) not in sys.path:
-        sys.path.insert(0, str(RGREEKL_DIR))
-    try:
-        import rgreekl
-    except ImportError:
-        return None
-    return rgreekl, rgreekl.settings_from(rgreekl.build_parser().parse_args([]))
+# Downloadable artifacts: key -> file name (built into build/ by the Makefile).
+DOWNLOADS = {
+    "exegesis_pdf": book.out("exegesis.pdf").name,
+    "exegesis_epub": book.out("exegesis.epub").name,
+    "text_pdf": book.out("text.pdf").name,
+    "text_epub": book.out("text.epub").name,
+}
+DOWNLOAD_TYPES = {".pdf": "application/pdf", ".epub": "application/epub+zip"}
+# Fonts live in assets/fonts and are served at the site root.
+FONT_FILES = {"/newathu.ttf": book.FONTS / "newathu.ttf",
+              "/rgreek.ttf": book.FONTS / "rgreek.ttf"}
 
+# ---- RGreekL typeface: Greek written with ligatures --------------------------
+# The engine (src/rgreekl.py) and the typeface (assets/fonts/rgreek.ttf) live in
+# the repository. The font is freeware by Vernon E. Kooy: it may be distributed
+# and embedded in a document, but not modified or used commercially.
+# Without the engine, `greek_rgreekl` is None and the browser draws plain
+# Unicode Greek.
+try:
+    import rgreekl
+    RGREEKL = (rgreekl, rgreekl.settings_from(rgreekl.build_parser().parse_args([])))
+except ImportError:
+    RGREEKL = None
 
-RGREEKL = _wczytaj_rgreekl()
-
-# Diakrytyki pisane osobno przed wielką literą — w tekście Jana jest to U+1FCF
-# przed Η (J 11,1; 11,55; 12,20; 18,25). Enkoder normalizuje wejście do NFD
-# i taki znak rozkłada mu się na spację z markami, bez litery bazowej, więc
-# przydech i cyrkumfleks przepadają. Składamy je z następną literą wcześniej:
-# U+1FCF + Η daje Ἦ (U+1F2E), które enkoder rozumie.
-_MARKI_PISANE_OSOBNO = {}
+# Diacritics written separately before a capital letter (e.g. U+1FCF before Η).
+# The encoder normalizes input to NFD and such a character decomposes into a
+# space plus marks, with no base letter, so breathing and circumflex are lost.
+# They are composed with the next letter beforehand: U+1FCF + Η gives Ἦ
+# (U+1F2E), which the encoder understands.
+_DETACHED_MARKS = {}
 for _cp in range(0x1FBD, 0x2000):
-    _rozklad = unicodedata.normalize("NFKD", chr(_cp))
-    if (len(_rozklad) > 1 and _rozklad[0] == " "
-            and all(unicodedata.combining(_c) for _c in _rozklad[1:])):
-        _MARKI_PISANE_OSOBNO[chr(_cp)] = _rozklad[1:]
+    _decomposed = unicodedata.normalize("NFKD", chr(_cp))
+    if (len(_decomposed) > 1 and _decomposed[0] == " "
+            and all(unicodedata.combining(_c) for _c in _decomposed[1:])):
+        _DETACHED_MARKS[chr(_cp)] = _decomposed[1:]
 
 
-def _zloz_marki(tekst):
-    wynik = []
+def _compose_marks(text):
+    result = []
     i = 0
-    while i < len(tekst):
-        znak = tekst[i]
-        nastepny = tekst[i + 1] if i + 1 < len(tekst) else ""
-        marki = _MARKI_PISANE_OSOBNO.get(znak)
-        if marki and nastepny.isalpha():
-            wynik.append(unicodedata.normalize("NFC", nastepny + marki))
+    while i < len(text):
+        char = text[i]
+        following = text[i + 1] if i + 1 < len(text) else ""
+        marks = _DETACHED_MARKS.get(char)
+        if marks and following.isalpha():
+            result.append(unicodedata.normalize("NFC", following + marks))
             i += 2
         else:
-            wynik.append(znak)
+            result.append(char)
             i += 1
-    return "".join(wynik)
+    return "".join(result)
 
 
-def koduj_rgreekl(tekst):
-    """Werset jako lista odcinków [{lig, text}, ...] albo None, gdy silnika nie ma.
+def encode_rgreekl(text):
+    """A verse as a list of segments [{lig, text}, ...], or None without the engine.
 
-    Odcinki lig=True są zakodowane dla kroju RGreekL — to znaki z zakresów
-    łacińskich, które wyglądają jak greka dopiero pod tym krojem. Odcinki
-    lig=False to nawiasy edytorskie NA28: ten font mapuje ( ) na przydechy,
-    a [ ] na litery, więc muszą zostać poza krojem ligaturowym. Kryterium jest
-    zbiór rgreekl.ODD — dokładnie te znaki, które font trzyma jako klawisze.
+    Segments with lig=True are encoded for the RGreekL typeface — characters from
+    Latin ranges that look like Greek only under that font. Segments with
+    lig=False are NA28 editorial brackets: the font maps ( ) to breathings and
+    [ ] to letters, so they must stay outside the ligature typeface. The
+    criterion is the set rgreekl.ODD — exactly the characters the font keeps
+    as keys.
     """
-    if not RGREEKL or not tekst:
+    if not RGREEKL or not text:
         return None
-    modul, ustawienia = RGREEKL
-    odcinki = []
-    for ligatury, znaki in itertools.groupby(_zloz_marki(tekst),
-                                             lambda z: z not in modul.ODD):
-        frag = "".join(znaki)
-        if ligatury:
-            klastry, _ = modul.parse_unicode(frag, ustawienia["circ"])
-            frag = modul.encode(klastry, ustawienia)["text"]
-        odcinki.append({"lig": ligatury, "text": frag})
-    return odcinki
+    module, settings = RGREEKL
+    segments = []
+    for ligatures, chars in itertools.groupby(_compose_marks(text),
+                                              lambda c: c not in module.ODD):
+        fragment = "".join(chars)
+        if ligatures:
+            clusters, _ = module.parse_unicode(fragment, settings["circ"])
+            fragment = module.encode(clusters, settings)["text"]
+        segments.append({"lig": ligatures, "text": fragment})
+    return segments
 
 
-
-def _pytaj(sql, args=()):
+# ---- database access ------------------------------------------------------------
+def q(sql, args=()):
+    """Query over the exegesis database (and `source.*` when the text DB exists)."""
     con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
-    if MA_TEKST:
-        con.execute("ATTACH DATABASE ? AS zrodlo", (f"file:{DB_TEKST}?mode=ro",))
+    if HAS_TEXT:
+        con.execute("ATTACH DATABASE ? AS source", (f"file:{TEXT_DB}?mode=ro",))
     try:
         return [dict(r) for r in con.execute(sql, args)]
     finally:
         con.close()
 
 
-def q(sql, args=()):
-    return _pytaj(sql, args)
-
-
 def qt(sql, args=()):
-    """Zapytanie sięgające tabel bazy źródłowej (zrodlo.*); bez niej brak danych."""
-    if not MA_TEKST:
+    """Query reaching source tables (source.*); without the text DB: no data."""
+    if not HAS_TEXT:
         return []
-    return _pytaj(sql, args)
+    return q(sql, args)
 
 
-class _CzystyAparat(html.parser.HTMLParser):
-    """Aparat w bazie jest HTML-em z odsyłaczami do wewnętrznej pomocy
-    (`href="C:@1018 0"`). Zostawiamy sam tekst i minimalny zestaw znaczników:
-    <el> (greka) zamieniamy na rozpoznawalny <span>, resztę odrzucamy."""
+class _ApparatusCleaner(html.parser.HTMLParser):
+    """The apparatus in the database is HTML with links into an internal help
+    system (`href="C:@1018 0"`). Only the text and a minimal set of tags is
+    kept: <el> (Greek) becomes a recognizable <span>, the rest is dropped."""
 
-    DOZWOLONE = {"sup", "sub", "em", "i", "b", "small"}
+    ALLOWED = {"sup", "sub", "em", "i", "b", "small"}
 
     def __init__(self):
         super().__init__()
-        self.kawalki = []
-        self.stos = []          # źródło bywa niedomknięte — domykamy sami
+        self.pieces = []
+        self.stack = []          # the source may leave tags open — close them here
 
     def handle_starttag(self, tag, attrs):
-        if tag in self.DOZWOLONE:
-            self.kawalki.append(f"<{tag}>")
-            self.stos.append(tag)
+        if tag in self.ALLOWED:
+            self.pieces.append(f"<{tag}>")
+            self.stack.append(tag)
         elif tag == "el":
-            self.kawalki.append('<span class="ap-gr">')
-            self.stos.append("span")
+            self.pieces.append('<span class="ap-gr">')
+            self.stack.append("span")
 
     def handle_endtag(self, tag):
-        znacznik = "span" if tag == "el" else tag
-        if znacznik not in self.stos:
-            return                       # zamknięcie bez otwarcia — pomijamy
-        while self.stos:                 # domknij też to, co zostało otwarte w środku
-            otwarty = self.stos.pop()
-            self.kawalki.append(f"</{otwarty}>")
-            if otwarty == znacznik:
+        name = "span" if tag == "el" else tag
+        if name not in self.stack:
+            return                       # closing tag without opening — skip
+        while self.stack:                # also close what was opened inside
+            opened = self.stack.pop()
+            self.pieces.append(f"</{opened}>")
+            if opened == name:
                 break
 
     def handle_data(self, data):
-        self.kawalki.append(html.escape(data))
+        self.pieces.append(html.escape(data))
 
-    def zamknij(self):
+    def finish(self):
         self.close()
-        while self.stos:
-            self.kawalki.append(f"</{self.stos.pop()}>")
-        return " ".join("".join(self.kawalki).split())
+        while self.stack:
+            self.pieces.append(f"</{self.stack.pop()}>")
+        return " ".join("".join(self.pieces).split())
 
 
 _SUP = re.compile(r"<sup>((?:(?!</?sup>).)*)</sup>")
 
 
-def oczysc_aparat(tekst):
-    p = _CzystyAparat()
-    p.feed(tekst or "")
-    wynik = p.zamknij()
-    # W źródle bywa gubione </sup>, więc po zbilansowaniu indeksem górnym
-    # obejmowane są całe frazy. Prawdziwe siglum jest krótkie (75, *, ms,
-    # v.l., 1.13) — dłuższe zawartości rozwijamy do zwykłego tekstu.
+def clean_apparatus(text):
+    parser = _ApparatusCleaner()
+    parser.feed(text or "")
+    result = parser.finish()
+    # The source sometimes loses </sup>, so after balancing, whole phrases end
+    # up in superscript. A real siglum is short (75, *, ms, v.l., 1.13) —
+    # longer contents are unwrapped to plain text.
     while True:
-        krotszy = _SUP.sub(lambda m: m.group(0) if len(m.group(1)) <= 6 else m.group(1), wynik)
-        if krotszy == wynik:
-            return wynik
-        wynik = krotszy
+        shorter = _SUP.sub(lambda m: m.group(0) if len(m.group(1)) <= 6 else m.group(1), result)
+        if shorter == result:
+            return result
+        result = shorter
+
+
+# ---- parts of the book --------------------------------------------------------
+def part_of(chapter, verse):
+    """Name of the part (book.toml [[parts]]) that contains (chapter, verse):
+    the last part whose `from` is <= the position."""
+    name = None
+    for part in book.PARTS:
+        if (chapter, verse) >= tuple(part["from"]):
+            name = part["name"]
+    return name
 
 
 # ---------------------------------------------------------------- API
+def api_book():
+    """Facts from book.toml for the front-end, plus download file names."""
+    return {"slug": book.SLUG, "abbrev": book.ABBREV, "name": book.NAME,
+            "exegesis_name": book.EXEGESIS_NAME, "greek_title": book.GREEK_TITLE,
+            "chapters": book.CHAPTERS, "repo": book.REPO,
+            "parts": [{"name": p["name"], "from": list(p["from"])} for p in book.PARTS],
+            "downloads": dict(DOWNLOADS)}
+
+
 def api_intro():
-    """Wprowadzenie do całej księgi: meta (tytuł/motto/lead) + drzewo sekcji."""
+    """Introduction to the whole book: meta (title/motto/lead) + section tree."""
     meta = {r["key"]: r["value"] for r in
             q("SELECT key, value FROM meta WHERE key LIKE 'intro_%'")}
     return {
@@ -213,8 +236,8 @@ def api_intro():
 
 
 def api_pericopes():
-    return q("""
-        SELECT p.id, p.title, p.motto, p.status, p.chapter_start,
+    rows = q("""
+        SELECT p.id, p.title, p.motto, p.status, p.chapter_start, p.verse_start,
                b.abbrev_pl || ' ' || p.chapter_start || ',' || p.verse_start ||
                '-' || CASE WHEN p.chapter_start = p.chapter_end
                            THEN p.verse_end
@@ -222,35 +245,39 @@ def api_pericopes():
         FROM pericope p JOIN book b ON b.id = p.book_id
         ORDER BY p.position
     """)
+    for r in rows:
+        r["part"] = part_of(r["chapter_start"], r.pop("verse_start"))
+    return rows
 
 
-def _zastosuj_wersaliki(wersety, interlinia, spany):
-    """Rodzaj spanu `wersaliki` (tools/format_spans.py): słowa składane wielkimi
-    literami — np. imię Boże ἐγώ εἰμι w J 6,20. Dane w bazie zostają nietknięte;
-    wielkie litery stosujemy dopiero tu, w odpowiedzi API:
-      • interlinia — grecka forma i polski odpowiednik słowa,
-      • tekst perykopy (kolumna grecka, także wersja ligaturowa) — dopasowanie
-        frazy z samych słów spanu; gdy w wersecie sigla rozdzielają słowa i fraza
-        się nie znajdzie, werset zostaje bez zmian (bez zgadywania)."""
-    zakresy = [((s["ch_from"], s["v_from"], s["pos_from"]), (s["ch_to"], s["v_to"], s["pos_to"]))
-               for s in spany if s["kind"] == "wersaliki"]
-    if not zakresy:
+def _apply_capitals(verses, interlinear, spans):
+    """Span kind `capitals` (src/spans.py): words set in capital letters — e.g.
+    the divine name ἐγώ εἰμι (I am). Data in the database stays untouched;
+    capitals are applied only here, in the API response:
+      - interlinear — the Greek form and the Polish counterpart of the word,
+      - pericope text (the Greek column, also the ligature version) — matching
+        a phrase built from the span's own words; when sigla split the words in
+        a verse and the phrase is not found, the verse is left as is
+        (no guessing)."""
+    ranges = [((s["ch_from"], s["v_from"], s["pos_from"]), (s["ch_to"], s["v_to"], s["pos_to"]))
+              for s in spans if s["kind"] == "capitals"]
+    if not ranges:
         return
     sigla = re.compile(r"[°˸⸀-⸟][¹²³]?|[·,.;:?!]")
-    for od, do in zakresy:
-        slowa = [w for w in interlinia
-                 if od <= (w["chapter"], w["verse"], w["position"]) <= do]
-        for w in slowa:
+    for start, end in ranges:
+        words = [w for w in interlinear
+                 if start <= (w["chapter"], w["verse"], w["position"]) <= end]
+        for w in words:
             w["text"] = w["text"].upper()
             if w.get("translation"):
                 w["translation"] = w["translation"].upper()
-        for (ch, v) in {(w["chapter"], w["verse"]) for w in slowa}:
-            fraza = " ".join(sigla.sub("", w["text"].lower()).strip()
-                             for w in slowa if (w["chapter"], w["verse"]) == (ch, v)).strip()
-            for wers in wersety:
-                if (wers["chapter"], wers["verse_num"]) == (ch, v) and fraza in wers["text_greek"]:
-                    wers["text_greek"] = wers["text_greek"].replace(fraza, fraza.upper(), 1)
-                    wers["greek_rgreekl"] = koduj_rgreekl(wers["text_greek"])
+        for (ch, v) in {(w["chapter"], w["verse"]) for w in words}:
+            phrase = " ".join(sigla.sub("", w["text"].lower()).strip()
+                              for w in words if (w["chapter"], w["verse"]) == (ch, v)).strip()
+            for verse in verses:
+                if (verse["chapter"], verse["verse_num"]) == (ch, v) and phrase in verse["text_greek"]:
+                    verse["text_greek"] = verse["text_greek"].replace(phrase, phrase.upper(), 1)
+                    verse["greek_rgreekl"] = encode_rgreekl(verse["text_greek"])
 
 
 def api_pericope(pid):
@@ -260,18 +287,20 @@ def api_pericope(pid):
         return None
     head = head[0]
 
-    # zakres wersetów porównujemy parami (rozdział, werset) — perykopa może
-    # przekraczać granicę rozdziałów (np. J 7,53-8,11)
-    zakres = (head["book_id"], head["chapter_start"], head["verse_start"],
-              head["chapter_end"], head["verse_end"])
+    # the verse range is compared as (chapter, verse) pairs — a pericope may
+    # cross a chapter boundary
+    span = (head["book_id"], head["chapter_start"], head["verse_start"],
+            head["chapter_end"], head["verse_end"])
+    text_span = (book.TEXT_BOOK_ID, head["chapter_start"], head["verse_start"],
+                 head["chapter_end"], head["verse_end"])
 
     verses = q("""SELECT v.chapter, v.verse_num, v.text_greek, v.text_working_pl
                   FROM verse v
                   WHERE v.book_id = ?
                     AND (v.chapter, v.verse_num) BETWEEN (?, ?) AND (?, ?)
-                  ORDER BY v.chapter, v.verse_num""", zakres)
+                  ORDER BY v.chapter, v.verse_num""", span)
     for v in verses:
-        v["greek_rgreekl"] = koduj_rgreekl(v["text_greek"])
+        v["greek_rgreekl"] = encode_rgreekl(v["text_greek"])
 
     sections = q("""SELECT id, parent_id, section_type, title, body_md, position
                     FROM section WHERE pericope_id = ?
@@ -301,11 +330,11 @@ def api_pericope(pid):
                   WHERE s.pericope_id = ?
                   ORDER BY cb.position, pc.position""", (pid,))
 
-    # odniesienia mogą wisieć na perykopie, sekcji albo jednostce analizy
+    # references may hang on the pericope, a section or an analysis unit
     refs = q("""SELECT sr.target_label, sr.relation, sr.note_md,
                        CASE WHEN sr.pericope_id IS NOT NULL THEN 'perykopa'
                             WHEN sr.section_id  IS NOT NULL THEN sec.title
-                            ELSE 'analiza ' || cb.label END AS kotwica
+                            ELSE 'analiza ' || cb.label END AS anchor
                 FROM scripture_ref sr
                 LEFT JOIN section sec ON sec.id = sr.section_id
                 LEFT JOIN analysis_unit au ON au.id = sr.analysis_unit_id
@@ -319,9 +348,9 @@ def api_pericope(pid):
                    FROM textual_note tn JOIN verse v ON v.id = tn.verse_id
                    WHERE v.book_id = ?
                      AND (v.chapter, v.verse_num) BETWEEN (?, ?) AND (?, ?)
-                   ORDER BY v.chapter, v.verse_num""", zakres)
+                   ORDER BY v.chapter, v.verse_num""", span)
 
-    # leksemy występujące w perykopie — do przypisów słownikowych przy blokach
+    # lexemes occurring in the pericope — for dictionary notes next to blocks
     lexemes = q("""SELECT l.lemma, l.translit, l.pos, l.gloss_pl,
                           lo.form_in_text, v.chapter, v.verse_num
                    FROM lexeme_occurrence lo
@@ -329,54 +358,48 @@ def api_pericope(pid):
                    JOIN verse v ON v.id = lo.verse_id
                    WHERE v.book_id = ?
                      AND (v.chapter, v.verse_num) BETWEEN (?, ?) AND (?, ?)
-                   ORDER BY v.chapter, v.verse_num, l.lemma""", zakres)
+                   ORDER BY v.chapter, v.verse_num, l.lemma""", span)
 
-    # interlinia grecko-polska z bazy źródłowej (db.sqlite): słowo po słowie,
-    # z kodem Stronga, morfologią i znacznikiem `red` (słowa Jezusa)
-    interlinia = qt("""SELECT chapter, verse, position, text, translation,
-                              strong, morphology, red
-                       FROM zrodlo.words
-                       WHERE book = ?
-                         AND (chapter, verse) BETWEEN (?, ?) AND (?, ?)
-                       ORDER BY chapter, verse, position""",
-                    (KSIEGA_JANA, head["chapter_start"], head["verse_start"],
-                     head["chapter_end"], head["verse_end"]))
+    # Greek-Polish interlinear from the source DB: word by word, with Strong's
+    # code, morphology and the `red` flag (words of Jesus)
+    interlinear = qt("""SELECT chapter, verse, position, text, translation,
+                               strong, morphology, red
+                        FROM source.words
+                        WHERE book = ?
+                          AND (chapter, verse) BETWEEN (?, ?) AND (?, ?)
+                        ORDER BY chapter, verse, position""", text_span)
 
-    # warstwa formatowania tekstu (tools/format_spans.py): akapity, mowy,
-    # cytaty ST, poezja, wtrącenia narratora — zakresy nad siatką słów.
-    # Starszy db.sqlite bez tabeli `spans` po prostu nie daje formatowania.
+    # text formatting layer (src/spans.py): paragraphs, speeches, OT quotations,
+    # poetry, narrator asides — ranges over the word grid. An older text DB
+    # without the `spans` table simply gives no formatting.
     try:
-        spany = qt("""SELECT id, kind, ch_from, v_from, pos_from, ch_to, v_to, pos_to,
+        spans = qt("""SELECT id, kind, ch_from, v_from, pos_from, ch_to, v_to, pos_to,
                              speaker, ref, relation, note
-                      FROM zrodlo.spans
+                      FROM source.spans
                       WHERE book = ?
                         AND (ch_to, v_to) >= (?, ?) AND (ch_from, v_from) <= (?, ?)
                       ORDER BY ch_from, v_from, pos_from, ch_to DESC, v_to DESC, pos_to DESC""",
-                   (KSIEGA_JANA, head["chapter_start"], head["verse_start"],
+                   (book.TEXT_BOOK_ID, head["chapter_start"], head["verse_start"],
                     head["chapter_end"], head["verse_end"]))
     except sqlite3.OperationalError:
-        spany = []
+        spans = []
 
-    # Wulgata — trzecia kolumna tekstu paralelnego
-    lacina = qt("""SELECT chapter, verse, text
-                   FROM zrodlo.latin_verses
-                   WHERE book = ?
-                     AND (chapter, verse) BETWEEN (?, ?) AND (?, ?)
-                   ORDER BY chapter, verse""",
-                (KSIEGA_JANA, head["chapter_start"], head["verse_start"],
-                 head["chapter_end"], head["verse_end"]))
+    # Vulgate — the third column of parallel text
+    latin = qt("""SELECT chapter, verse, text
+                  FROM source.latin_verses
+                  WHERE book = ?
+                    AND (chapter, verse) BETWEEN (?, ?) AND (?, ?)
+                  ORDER BY chapter, verse""", text_span)
 
-    # aparat krytyczny NA28 (commentaries) — wpisy kluczowane markerem, który
-    # jest wpleciony w tekst grecki interlinii (np. °, ⸀, ⸂)
-    aparat = [{"chapter": r["chapter_from"], "verse": r["verse_from"],
-               "marker": r["marker"], "text": oczysc_aparat(r["text"])}
-              for r in qt("""SELECT chapter_from, verse_from, marker, text
-                             FROM zrodlo.commentaries
-                             WHERE book = ?
-                               AND (chapter_from, verse_from) BETWEEN (?, ?) AND (?, ?)
-                             ORDER BY chapter_from, verse_from, marker""",
-                          (KSIEGA_JANA, head["chapter_start"], head["verse_start"],
-                           head["chapter_end"], head["verse_end"]))]
+    # NA28 critical apparatus (commentaries) — entries keyed by the marker woven
+    # into the Greek text of the interlinear (e.g. °, ⸀, ⸂)
+    apparatus = [{"chapter": r["chapter_from"], "verse": r["verse_from"],
+                  "marker": r["marker"], "text": clean_apparatus(r["text"])}
+                 for r in qt("""SELECT chapter_from, verse_from, marker, text
+                                FROM source.commentaries
+                                WHERE book = ?
+                                  AND (chapter_from, verse_from) BETWEEN (?, ?) AND (?, ?)
+                                ORDER BY chapter_from, verse_from, marker""", text_span)]
 
     themes = q("""SELECT DISTINCT t.name FROM theme_link tl
                   JOIN theme t ON t.id = tl.theme_id
@@ -390,13 +413,15 @@ def api_pericope(pid):
                      OR s2.pericope_id = ? OR s3.pericope_id = ?
                   ORDER BY t.name""", (pid, pid, pid, pid))
 
-    _zastosuj_wersaliki(verses, interlinia, spany)
+    _apply_capitals(verses, interlinear, spans)
 
+    head["part"] = part_of(head["chapter_start"], head["verse_start"])
     return {"head": head, "verses": verses, "sections": sections,
             "blocks": blocks, "units": units, "catena": catena,
             "refs": refs, "textual": textual,
-            "lexemes": lexemes, "interlinia": interlinia, "spans": spany, "aparat": aparat,
-            "lacina": lacina, "themes": [t["name"] for t in themes]}
+            "lexemes": lexemes, "interlinear": interlinear, "spans": spans,
+            "apparatus": apparatus, "latin": latin,
+            "themes": [t["name"] for t in themes]}
 
 
 def api_search(term):
@@ -404,18 +429,19 @@ def api_search(term):
     if not term:
         return []
     rows = q("""SELECT entity, entity_id,
-                       snippet(fts_tresc, 0, '<mark>', '</mark>', '…', 18) AS snip
-                FROM fts_tresc WHERE fts_tresc MATCH ? LIMIT 60""", (f'"{term}"',))
+                       snippet(fts_content, 0, '<mark>', '</mark>', '…', 18) AS snip
+                FROM fts_content WHERE fts_content MATCH ? LIMIT 60""", (f'"{term}"',))
     out = []
     for r in rows:
-        loc = _locate(r["entity"], r["entity_id"])
+        loc = locate(r["entity"], r["entity_id"])
         if loc:
             out.append({**loc, "snippet": r["snip"], "entity": r["entity"]})
     return out
 
 
-def _locate(entity, eid):
-    """Ustala perykopę i etykietę dla trafienia FTS."""
+def locate(entity, eid):
+    """Finds the pericope and a label for an FTS hit. The `where` labels are
+    Polish reader-facing text."""
     if entity == "analysis_unit":
         r = q("""SELECT s.pericope_id AS pid, p.title, cb.label
                  FROM analysis_unit au JOIN commentary_block cb ON cb.id = au.block_id
@@ -457,18 +483,18 @@ def _locate(entity, eid):
 
 def api_lexicon():
     return q("""SELECT l.lemma, l.translit, l.pos, l.gloss_pl,
-                       group_concat(v.chapter || ',' || v.verse_num, '; ') AS miejsca
+                       group_concat(v.chapter || ',' || v.verse_num, '; ') AS places
                 FROM lexeme l
                 LEFT JOIN lexeme_occurrence lo ON lo.lexeme_id = l.id
                 LEFT JOIN verse v ON v.id = lo.verse_id
-                GROUP BY l.id HAVING miejsca IS NOT NULL
+                GROUP BY l.id HAVING places IS NOT NULL
                 ORDER BY l.lemma""")
 
 
 def api_themes():
-    # Każdy motyw rozwijamy do perykop, których dotyka — kotwica motywu
-    # (theme_link) wisi na perykopie, sekcji, bloku albo jednostce analizy,
-    # więc do perykopy docieramy przez COALESCE po całym łańcuchu.
+    # Each theme is expanded to the pericopes it touches — a theme anchor
+    # (theme_link) hangs on a pericope, section, block or analysis unit, so the
+    # pericope is reached through COALESCE over the whole chain.
     rows = q("""
         SELECT t.id AS theme_id, t.name, t.description_md,
                p.id AS pericope_id, p.position, p.title,
@@ -488,77 +514,79 @@ def api_themes():
                                                 s2.pericope_id, s3.pericope_id)
         LEFT JOIN book b ON b.id = p.book_id
         ORDER BY t.name, p.position, p.id""")
-    motywy, indeks = [], {}
+    themes, by_id = [], {}
     for r in rows:
-        m = indeks.get(r["theme_id"])
-        if m is None:
-            m = {"name": r["name"], "description_md": r["description_md"],
-                 "pericopes": [], "_pid": {}}
-            indeks[r["theme_id"]] = m
-            motywy.append(m)
+        theme = by_id.get(r["theme_id"])
+        if theme is None:
+            theme = {"name": r["name"], "description_md": r["description_md"],
+                     "pericopes": [], "_pid": {}}
+            by_id[r["theme_id"]] = theme
+            themes.append(theme)
         pid = r["pericope_id"]
         if pid is None:
             continue
-        pp = m["_pid"].get(pid)
-        if pp is None:
-            pp = {"id": pid, "siglum": r["siglum"], "title": r["title"], "n": 0}
-            m["_pid"][pid] = pp
-            m["pericopes"].append(pp)
-        pp["n"] += 1
-    for m in motywy:
-        m.pop("_pid")
-        m["powiazania"] = sum(pp["n"] for pp in m["pericopes"])
-    return motywy
+        entry = theme["_pid"].get(pid)
+        if entry is None:
+            entry = {"id": pid, "siglum": r["siglum"], "title": r["title"], "n": 0}
+            theme["_pid"][pid] = entry
+            theme["pericopes"].append(entry)
+        entry["n"] += 1
+    for theme in themes:
+        theme.pop("_pid")
+        theme["links"] = sum(e["n"] for e in theme["pericopes"])
+    return themes
 
 
-_SIGLA_NA28 = re.compile(r"([°˸⸀-⸟][¹²³]?)")
+_NA28_SIGLA = re.compile(r"([°˸⸀-⸟][¹²³]?)")
 
 
-def segmenty_slowa(tekst):
-    """Słowo jako lista segmentów dla strony czytaj.html albo None bez silnika.
-    Każdy segment to napis z prefiksem rodzaju: `s` — znak aparatu NA28 (zostaje
-    Unicode, bo to przycisk), `l` — grecka zakodowana dla RGreekL, `n` — znaki,
-    które muszą zostać poza krojem ligaturowym (nawiasy edytorskie).
-    Kodowanie słowo po słowie daje to samo co kodowanie całego wersetu — sprawdzone
-    na wszystkich 878 wersetach — więc sigla można wydzielić bez utraty ligatur."""
+def word_segments(text):
+    """A word as a list of segments for reader.html, or None without the engine.
+    Each segment is a string with a kind prefix: `s` — an NA28 apparatus sign
+    (stays Unicode, because it is a button), `l` — Greek encoded for RGreekL,
+    `n` — characters that must stay outside the ligature typeface (editorial
+    brackets). Encoding word by word gives the same as encoding the whole verse
+    (checked on every verse), so sigla can be split off without losing ligatures."""
     if not RGREEKL:
         return None
-    segmenty = []
-    for kawalek in _SIGLA_NA28.split(tekst):
-        if not kawalek:
+    segments = []
+    for piece in _NA28_SIGLA.split(text):
+        if not piece:
             continue
-        if _SIGLA_NA28.fullmatch(kawalek):
-            segmenty.append("s" + kawalek)
+        if _NA28_SIGLA.fullmatch(piece):
+            segments.append("s" + piece)
             continue
-        for o in koduj_rgreekl(kawalek.strip()) or []:
-            if o["text"]:
-                segmenty.append(("l" if o["lig"] else "n") + o["text"])
-    return segmenty
+        for seg in encode_rgreekl(piece.strip()) or []:
+            if seg["text"]:
+                segments.append(("l" if seg["lig"] else "n") + seg["text"])
+    return segments
 
 
-def api_czytanie():
-    """Cała Ewangelia do czytania ciągłego (strona czytaj.html): na perykopę
-    same słowa NA28, spany formatowania i aparat — bez komentarza, więc lekko.
-    Słowa: [rozdz, werset, pozycja, tekst, segmenty|None]; spany: [rodzaj, rozdz1, w1, poz1,
-    rozdz2, w2, poz2, mówca, ref, relacja]; aparat: [rozdz, werset, znak, tekst]."""
-    wynik = []
+def api_reading():
+    """The whole book for continuous reading (reader.html): per pericope only the
+    NA28 words, formatting spans and apparatus — no commentary, so it stays light.
+    Words: [chapter, verse, position, text, segments|None]; spans: [kind, ch1, v1,
+    pos1, ch2, v2, pos2, speaker, ref, relation]; apparatus: [chapter, verse,
+    marker, text]."""
+    result = []
     for p in api_pericopes():
         d = api_pericope(p["id"])
-        wynik.append({
-            "id": p["id"], "title": p["title"], "siglum": p["siglum"],
+        result.append({
+            "id": p["id"], "title": p["title"], "siglum": p["siglum"], "part": p["part"],
             "words": [[w["chapter"], w["verse"], w["position"], w["text"],
-                       segmenty_slowa(w["text"])] for w in d["interlinia"]],
+                       word_segments(w["text"])] for w in d["interlinear"]],
             "spans": [[s["kind"], s["ch_from"], s["v_from"], s["pos_from"],
                        s["ch_to"], s["v_to"], s["pos_to"],
                        s["speaker"], s["ref"], s["relation"]] for s in d["spans"]],
-            "aparat": [[a["chapter"], a["verse"], a["marker"], a["text"]]
-                       for a in d["aparat"]],
+            "apparatus": [[a["chapter"], a["verse"], a["marker"], a["text"]]
+                          for a in d["apparatus"]],
         })
-    return wynik
+    return result
 
 
 ROUTES = {
-    "/api/czytanie":  lambda p: api_czytanie(),
+    "/api/book":      lambda p: api_book(),
+    "/api/reading":   lambda p: api_reading(),
     "/api/intro":     lambda p: api_intro(),
     "/api/pericopes": lambda p: api_pericopes(),
     "/api/pericope":  lambda p: api_pericope(int(p.get("id", ["1"])[0])),
@@ -569,6 +597,9 @@ ROUTES = {
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(book.WEB), **kwargs)
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path in ROUTES:
@@ -580,65 +611,62 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
                 self.wfile.write(payload)
-            except Exception as exc:  # czytelny błąd zamiast stack trace w przeglądarce
+            except Exception as exc:  # a readable error instead of a stack trace in the browser
                 payload = json.dumps({"error": str(exc)}, ensure_ascii=False).encode("utf-8")
                 self.send_response(500)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.end_headers()
                 self.wfile.write(payload)
             return
-        # zasoby spoza browser/: PDF i kroje. rgreek.ttf leży w ../rgreekl,
-        # czyli poza repozytorium — podajemy go z miejsca, w którym mieszka.
-        if self._plik_obok(parsed.path, tylko_naglowki=False):
+        # assets outside web/: PDF/ePUB downloads (build/) and fonts (assets/fonts)
+        if self._serve_external(parsed.path, headers_only=False):
             return
         if parsed.path == "/":
             self.path = "/index.html"
-        elif parsed.path == "/czytaj":
-            self.path = "/czytaj.html"
+        elif parsed.path == "/reader":
+            self.path = "/reader.html"
         return super().do_GET()
 
     def do_HEAD(self):
-        # strona czytaj.html sprawdza HEAD-em, czy pliki do pobrania istnieją
+        # reader.html checks with HEAD whether the downloads exist
         parsed = urllib.parse.urlparse(self.path)
-        if self._plik_obok(parsed.path, tylko_naglowki=True):
+        if self._serve_external(parsed.path, headers_only=True):
             return
         return super().do_HEAD()
 
-    def _plik_obok(self, sciezka_zadania, tylko_naglowki):
-        """Pliki leżące poza browser/ (PDF, ePUB, kroje). True, gdy obsłużono żądanie."""
-        for sciezka, plik, typ in (("/egzegeza.pdf", ROOT / "egzegeza.pdf", "application/pdf"),
-                                   ("/ewangelia-jana.pdf", ROOT / "ewangelia-jana.pdf", "application/pdf"),
-                                   ("/ewangelia-jana.epub", ROOT / "ewangelia-jana.epub", "application/epub+zip"),
-                                   ("/newathu.ttf", ROOT / "newathu.ttf", "font/ttf"),
-                                   ("/rgreek.ttf", RGREEKL_FONT, "font/ttf")):
-            if sciezka_zadania != sciezka:
-                continue
-            if not plik.exists():
-                self.send_error(404, f"Brak {plik.name}")
-                return True
-            dane = plik.read_bytes()
-            self.send_response(200)
-            self.send_header("Content-Type", typ)
-            self.send_header("Content-Length", str(len(dane)))
-            self.end_headers()
-            if not tylko_naglowki:
-                self.wfile.write(dane)
+    def _serve_external(self, request_path, headers_only):
+        """Files living outside web/ (PDF, ePUB, fonts). True if the request was handled."""
+        name = request_path.lstrip("/")
+        if request_path in FONT_FILES:
+            path, ctype = FONT_FILES[request_path], "font/ttf"
+        elif name in DOWNLOADS.values():
+            path, ctype = book.BUILD / name, DOWNLOAD_TYPES[os.path.splitext(name)[1]]
+        else:
+            return False
+        if not path.exists():
+            self.send_error(404, f"Missing {path.name}")
             return True
-        return False
+        data = path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        if not headers_only:
+            self.wfile.write(data)
+        return True
 
     def log_message(self, fmt, *args):
-        pass  # cisza w konsoli
+        pass  # quiet console
 
 
 if __name__ == "__main__":
-    os.chdir(HERE)
     if not DB.exists():
-        raise SystemExit(f"Brak bazy: {DB}\nUruchom najpierw: python3 tools/egzegeza_jana_build.py")
-    socketserver.TCPServer.allow_reuse_address = True  # pozwól ponownie zająć port po restarcie
+        raise SystemExit(f"Missing database: {DB}\nRun first: make build")
+    socketserver.TCPServer.allow_reuse_address = True  # allow rebinding the port after a restart
     with socketserver.TCPServer(("", PORT), Handler) as httpd:
-        print(f"Egzegeza Jana — serwer działa:  http://localhost:{PORT}")
-        print("Zatrzymanie: Ctrl+C")
+        print(f"{book.EXEGESIS_NAME} — server running:  http://localhost:{PORT}")
+        print("Stop: Ctrl+C")
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
-            print("\nZatrzymano.")
+            print("\nStopped.")

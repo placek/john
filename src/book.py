@@ -8,6 +8,7 @@ with open(ROOT / "book.toml", "rb") as _f:
     _CFG = tomllib.load(_f)
 
 BOOK = _CFG["book"]
+TEXT = _CFG.get("text", {})            # source-text builder settings ([text])
 PARTS = _CFG["parts"]                  # [{"name": str, "from": [chapter, verse]}, ...]
 
 SLUG = BOOK["slug"]
