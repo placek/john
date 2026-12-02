@@ -50,9 +50,13 @@ PREAMBULA = r"""// PLIK GENEROWANY — python3 tools/export_czytaj_typst.py. Nie
 // box = słowo nierozdzielne (zakodowany tekst to znaki łacińskie, w których Typst
 // widziałby miejsca łamania wiersza)
 #let sl(col, gruby, body) = box(text(fill: col, stroke: if gruby { 0.28pt + col } else { none }, body))
+// numery: jeden prosty krój bezszeryfowy, cyfry lustrzane (lining) i tabelaryczne, bez pogrubień
+#let kn = ("Liberation Sans", "DejaVu Sans", "Arial")
+#let cyfry(rozm, base, n) = text(font: kn, size: rozm, fill: zloto, baseline: base, weight: "regular",
+  features: ("lnum", "tnum"), str(n))
 #let sg(z) = text(size: 0.78em, fill: zloto, baseline: -0.12em, z)
-#let nw(n) = text(size: 0.62em, fill: zloto, baseline: -0.45em, str(n))
-#let rozdz(n) = text(size: 1.7em, weight: "bold", fill: zloto, str(n))
+#let nw(n) = cyfry(0.6em, -0.4em, n)
+#let rozdz(n) = cyfry(1.6em, 0em, n)
 #let odsylacz(s) = box(text(size: 0.62em, fill: akcent, baseline: -0.4em, s))
 // znacznik wersetu (początek lub koniec) — niewidoczny; z niego składa się adres na górze strony
 #let vm(c, v, t) = [#metadata((c, v, t)) <vs>]
