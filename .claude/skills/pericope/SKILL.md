@@ -1,320 +1,197 @@
 ---
-name: perykopa
-description: Dodanie nowej perykopy do bazy egzegezy Ewangelii Jana — pełna procedura, struktura danych i kryteria jakości. Użyj zawsze, gdy zadanie brzmi „dodaj perykopę", „opracuj J x,y-z", „kontynuuj egzegezę" albo dotyczy edycji istniejącej perykopy w data/*.json.
+name: pericope
+description: Add, revise or review a pericope in the exegesis database (data/pericopes/*.json) - data model, label rules, status rules, patristic honesty, content conventions, build and checks. Use for "add a pericope", "write the exegesis of <siglum>", "revise/review pericope n", "continue the exegesis", or any edit to data/pericopes/*.json. The content of the exegesis is written in Polish; this procedure is in English.
 ---
 
-# Dodanie perykopy
+# Adding or revising a pericope
 
-## Zanim napiszesz pierwsze słowo
+Book-specific facts (siglum prefix, chapters, parts, Fathers) come from `book.toml`,
+`data/delimitation.md` and the `## This book` section of `CLAUDE.md`. Content is Polish.
 
-1. Przeczytaj `CLAUDE.md` (konwencje, uczciwość warsztatowa, pułapki)
-   oraz `humanizer.md` — standard redakcyjny obowiązuje od pierwszego zdania,
-   a nie dopiero przy korekcie.
-2. Obejrzyj wzorzec: `python3 tools/export_pericope.py 1 /tmp/wzor.md` — Prolog
-   jest miarą gęstości i tonu. Druga miara, krótsza: perykopa 7 (Kana).
-3. Sprawdź, co już jest: `python3 -c "import sqlite3;
-   [print(*r) for r in sqlite3.connect('data/egzegeza_jana.sqlite').execute('SELECT siglum,title,status FROM v_spis_perykop')]"`
-4. Ustal delimitację perykopy (gdzie się zaczyna i kończy) — kieruj się
-   jednostką narracyjną i tradycją lekcjonarzy, nie równą liczbą wersetów.
+## Before writing
 
-Uwaga o stanie prac: wszystkie 45 perykop Ewangelii są opracowane. Ten skill
-służy dziś przede wszystkim **rewizji istniejącej perykopy**; procedura niżej
-opisuje oba wypadki, bo kształt danych jest ten sam. Jeśli zadanie dotyczy
-innej księgi Pisma niż Jan, kształt pracy zostaje ten sam, ale repozytorium
-stawia się wedle `NOWA_KSIEGA.md`.
+1. Read `CLAUDE.md` (conventions, honesty rules, pitfalls) and, for the prose, the
+   `humanizer-pl` skill. The editorial standard applies from the first sentence.
+2. Look at the benchmark: `make markdown PID=1 OUT=/tmp/pattern.md` (first pericope = measure of
+   density and tone). Never write in a different register than the existing pericopes.
+3. See what exists: `make list` (id, siglum, title, status). Check `data/delimitation.md`;
+   boundaries are settled by agreement, do not move them on your own.
+4. Pericope delimitation follows the narrative/literary unit and lectionary tradition, not equal verse counts.
 
-## Krok 1: gdzie mieszkają dane
+## Where data lives
 
-Nie dotyka się kodu — dopisuje się dane. Perykopa jest wpisem w tablicy
-`pericopes` jednego z plików `data/*.json`. Albo dołączasz ją do pliku
-tematycznie bliskiego, albo tworzysz nowy plik i dopisujesz jego nazwę do
-listy `PHASES` w `tools/egzegeza_jana_build.py`.
+Code is never touched. A pericope is an entry in the `pericopes` array of one file in
+`data/pericopes/`. Files are named `NN-slug.json`; `NN` follows row-id order
+(`position`). **Append new files at the end; never insert in the middle** - the build
+orders by file name and row ids derive from that order, so an insertion renumbers everything after it.
 
-Plik danych ma słownictwo współdzielone i listę perykop:
+File layout (shared vocabulary at file level + self-contained pericope bundles):
 
 ```jsonc
 {
- "books":     [["Am", "Księga Amosa", "ST", 37]],        // tylko NOWE księgi
- "verses":    {"chapter": 2, "items": [[12, "greka NA28", "przekład roboczy"]]},
- "lexemes":   [["ναός", "naos", "rzeczownik", "przybytek — dom samej Obecności"]],
- "semitic":   [],                                        // terminy hbr/aram
+ "books":     [["Am", "Księga Amosa", "OT", 37]],      // only NEW books (testament OT|NT)
+ "verses":    {"chapter": 2, "items": [[12, "Greek text", "working translation"]]},
+ "lexemes":   [["ναός", "naos", "rzeczownik", "przybytek - dom samej Obecności"]],
+ "semitic":   [],                                        // terms, lang hbr|aram
  "lexeme_semitic": [], "occurrences": [], "works": [],
- "themes":    [["świątynia — ciało Jezusa", "opis motywu"]],   // tylko NOWE
- "pericopes": [ /* bundle, patrz Krok 2 */ ]
+ "themes":    [["theme name", "description"]],          // only NEW themes
+ "pericopes": [ /* bundles, see below */ ]
 }
 ```
 
-Pozycje już istniejące pomija `INSERT OR IGNORE` — nie dubluj leksemów
-i motywów. Sprawdź przed dopisaniem:
-`SELECT lemma FROM lexeme` i `SELECT name FROM theme`.
+Existing lexemes/themes are skipped by `INSERT OR IGNORE`; do not duplicate them. Check first:
+`SELECT lemma FROM lexeme`, `SELECT name FROM theme` in `build/exegesis.sqlite`.
 
-## Krok 2: bundle perykopy
+## Pericope bundle
 
-Klucze obowiązkowe: `pericope`, `intro`, `blocks`, `sections`, `refs`,
-`patristic`, `textual`, `theme_links`. Opcjonalne: `struktura`
-(renderowana jako podsekcja „Struktura całości" sekcji I), `section_viii`
-(wstrzeliwana przed dwie ostatnie sekcje — tak ma Prolog), `citations`,
-`revision_note`.
-
-Tytuł perykopy jest **łaciński, z polskim tłumaczeniem w nawiasie** — tak samo
-jak `motto` (konwencja z CLAUDE.md: każde wyrażenie łacińskie dostaje polski odpowiednik).
-Tytuł służy za klucz w eksporcie Typst, więc nie zmieniaj go po złożeniu PDF bez
-przebudowy.
+Required keys: `pericope`, `intro`, `blocks`, `sections`, `refs`, `patristic`, `textual`,
+`theme_links`. Optional: `structure` (rendered as the "Struktura całości" subsection of
+section I), `section_viii` (inserted before the last two sections), `citations`, `revision_note`.
 
 ```jsonc
 {
- "pericope": {"cs": 2, "vs": 13, "ce": 2, "ve": 22,
+ "pericope": {"cs": 2, "vs": 12, "ce": 2, "ve": 25,
               "title": "Purgatio templi (Oczyszczenie świątyni)",
-              "motto": "Solvite templum hoc (Zburzcie tę świątynię)",
-              "status": "w_opracowaniu", "position": 8},
-
- "intro": "Akapit wprowadzający do sekcji I — umiejscowienie perykopy w kompozycji księgi i zapowiedź osi interpretacyjnej.",
-
- "blocks": [                      // sekcja I: tekst + analiza filologiczna
-  {"cs": 2, "vs": 13, "ce": 2, "ve": 15,
-   "label": "w. 13–15",
-   "greek": "pełny tekst grecki bloku (NA28)",
-   "transl": "pełny przekład roboczy bloku",
-   "units": [                     // [fraza grecka, tłumaczenie, akapit analizy]
-    ["τὸ πάσχα τῶν Ἰουδαίων", "Pascha żydowska",
-     "Analiza: gramatyka, semantyka, tło semickie, powiązania wewnątrz Ewangelii. Jeden akapit = jedna myśl."]
-   ]}
+              "motto": "Latin motto (Polish gloss)",
+              "status": "in_progress", "position": 8},
+ "intro": "Introductory paragraph of section I: place in the book's composition, interpretive axis.",
+ "blocks": [                       // section I: text + philological analysis
+  {"cs": 2, "vs": 13, "ce": 2, "ve": 15, "label": "w. 13–15",
+   "greek": "full source text of the block", "transl": "full working translation",
+   "units": [ ["Greek phrase", "Polish gloss", "Analysis: grammar, semantics, background. One paragraph = one thought."] ]}
  ],
-
- // sekcje II–VIII + zakończenie + nota, ZAWSZE w tej kolejności i bez
- // numerów rzymskich w tytule (numery dokłada renderer):
+ // sections II-VIII + conclusion + note, ALWAYS in this order, no Roman numerals in titles
  "sections": [
-  {"type": "kontekst",     "title": "Kontekst historyczny, językowy, kulturowy i religijny",
-   "body": "…", "children": []},
-  {"type": "teologia",     "title": "Obserwacje teologiczne i filozoficzne w duchu tomistycznym",
-   "body": "…", "children": []},
-  {"type": "autor_ludzki", "title": "Autor ludzki: kim jest i co chce przekazać",
-   "body": "…", "children": []},
-  {"type": "autor_bozy",   "title": "Autor Boży: co Duch Święty chce przekazać",
-   "body": "…", "children": []},
-  {"type": "odniesienia",  "title": "Sieć odniesień biblijnych",
-   "body": "…", "children": []},
-  {"type": "recepcja",     "title": "Znaczenie w historii i liturgii Kościoła",
-   "body": null,
-   "children": [["Historia dogmatu", "…"], ["Liturgia", "…"]]},   // patrz niżej
-  {"type": "patrystyka",   "title": "Komentarze Ojców Kościoła (catena patrum)",
-   "body": "Jedno zdanie zapowiadające głosy kateny.", "children": []},
-  {"type": "zakonczenie",  "title": "Zakończenie: intencja całości",
-   "body": "…", "children": []},
-  {"type": "nota",         "title": "Nota warsztatowa", "body": "…", "children": []}
+  {"type": "context",       "title": "Kontekst historyczny, językowy, kulturowy i religijny", "body": "...", "children": []},
+  {"type": "theology",      "title": "Obserwacje teologiczne i filozoficzne w duchu tomistycznym", "body": "...", "children": []},
+  {"type": "human_author",  "title": "Autor ludzki: kim jest i co chce przekazać", "body": "...", "children": []},
+  {"type": "divine_author", "title": "Autor Boży: co Duch Święty chce przekazać", "body": "...", "children": []},
+  {"type": "references",    "title": "Sieć odniesień biblijnych", "body": "...", "children": []},
+  {"type": "reception",     "title": "Znaczenie w historii i liturgii Kościoła", "body": null,
+   "children": [["Historia dogmatu", "..."], ["Liturgia", "..."]]},
+  {"type": "patristics",    "title": "Komentarze Ojców Kościoła (catena patrum)", "body": "One sentence introducing the voices.", "children": []},
+  {"type": "conclusion",    "title": "Zakończenie: intencja całości", "body": "...", "children": []},
+  {"type": "note",          "title": "Nota warsztatowa", "body": "...", "children": []}
  ],
-
- // [kotwica, księga, rozdz_od, w_od, rozdz_do, w_do, etykieta, relacja, uwaga]
- // kotwica: ["pericope"] | ["section", tytuł] | ["unit", etykieta_bloku, indeks]
- "refs": [
-  [["pericope"], "Za", 14, 21, 14, 21, "Za 14,21", "aluzja", "nie będzie już handlarza w domu Pana"],
-  [["unit", "w. 13–15", 0], "Wj", 12, 1, 12, 14, "Wj 12", "tlo", "Pascha — rama chronologiczna Ewangelii"]
- ],
-
- // [etykieta_bloku, autor, tytuł_dzieła, locus, treść]
- "patristic": [
-  ["w. 13–15", "św. Augustyn", "In Iohannis Evangelium tractatus", "Tract. in Io. 10",
-   "Parafraza myśli Ojca — nie udawany cytat."]
- ],
-
- // [autor, locus, kotwica, uwaga, tytuł_dzieła]
- "citations": [
-  ["św. Tomasz z Akwinu", "Super Io., cap. II", ["section", "Obserwacje teologiczne i filozoficzne w duchu tomistycznym"],
-   "Wykład oczyszczenia świątyni.", "Super Evangelium S. Ioannis lectura"]
- ],
-
- // [nr_wersetu, lemat, typ_problemu, świadkowie, ocena]  (albo 6 elem. z rozdziałem na początku)
- "textual": [[15, "φραγέλλιον", "wariant lekcji", "NA28: … ℵc, A, B …", "ocena"]],
-
- // [nazwa_motywu, kotwica]  — nazwa musi istnieć w bazie albo w "themes"
- "theme_links": [["świątynia — ciało Jezusa", ["block", "w. 19–22"]]],
-
- "revision_note": "Data i zakres rewizji — trafia do revision_log."
+ // [anchor, book, ch_from, v_from, ch_to, v_to, label, relation, note]
+ // anchor: ["pericope"] | ["section", title] | ["unit", block_label, index]
+ "refs": [ [["unit", "w. 13–15", 0], "Wj", 12, 1, 12, 14, "Wj 12", "background", "why this link matters"] ],
+ // [block_label, author, work_title, locus, body]
+ "patristic": [ ["w. 13–15", "św. Augustyn", "In Iohannis Evangelium tractatus", "Tract. in Io. 10", "Paraphrase of the Father's thought, not a fake quotation."] ],
+ // [author, locus, anchor, note, work_title]
+ "citations": [],
+ // [verse, lemma, problem_type, witnesses, assessment]  (or 6 elements with chapter first)
+ "textual": [],
+ // [theme_name, anchor]; anchor: ["pericope"] | ["block", block_label]; theme must exist or be in "themes"
+ "theme_links": [ ["theme name", ["block", "w. 18–22"]] ],
+ "revision_note": "Date and scope of the revision - goes to revision_log."
 }
 ```
 
-**Liturgia nie ma własnego klucza.** Tabelę `liturgical_use` usunięto
-w październiku 2026, bo rozjechała się z prozą i zaczęła jej przeczyć.
-Recepcja liturgiczna jest **podsekcją sekcji VII** (`recepcja`): ryty, sigla
-lekcjonarza, loci Godziny czytań i obrzędy wplatasz w akapit, nie w wiersze
-tabeli. Wzorzec: podsekcja „Liturgia" w `data/umycie.json`.
+Enums (enforced by `CHECK`): `status` draft, in_progress, complete, needs_revision;
+`section_type` philology, context, theology, human_author, divine_author, references,
+patristics, reception, conclusion, note, other; `relation` quotation, allusion, typology,
+parallel, contrast, elaboration, background, compare; `tradition` patristic, scholastic,
+magisterium, modern, jewish, ancient_philosophy, other; `lang` hbr, aram.
 
-## Zapis greki i typografia
+**Labels match character for character.** `patristic`, `refs` with a `unit` anchor and
+`theme_links` with a `block` anchor cite `blocks[*].label` exactly, including the en dash
+(`w. 6–8`, not `w. 6-8`). A mismatch is a `KeyError` in `make db` - the only data error the build catches.
 
-**Grekę pisz w formie złożonej (NFC).** Przydech ani akcent nie mogą stać
-osobno przed literą. Kolumna grecka sekcji „Tekst perykopy" idzie krojem
-ligaturowym RGreekL (`tools/rgreekl.py`), a enkoder normalizuje wejście do NFD
-i samodzielny znak rozkłada mu się na spację z markami, **bez litery bazowej**
-— przydech i cyrkumfleks przepadają. Pisz `Ἦν` (U+1F2E), nie `῏Ην`
-(U+1FCF + Η). Dotyczy to `verses.items[*][1]`, `blocks[*].greek`
-i `units[*][0]`.
+**Status.** Pericopes written by Claude get `in_progress`, never `complete`. Only the owner
+sets `complete`, after verification against sources. A pericope under revision goes to `needs_revision`.
 
-Dług historyczny: w danych stoi dziś 15 takich miejsc w 11 plikach.
-`browser/app.py` składa je w locie (`_zloz_marki`), więc nic nie jest zepsute,
-ale nowych nie dokładaj. Samodzielne `᾽` (koronis) i `᾿` (psili) jako znak
-elizji — `δ᾽`, `ἀλλ᾽` — są poprawne i zostają; problemem jest wyłącznie znak
-stojący **przed literą**.
+**Liturgy has no key of its own.** Liturgical reception is a subsection of the `reception`
+section: rites, lectionary sigla, Liturgy of the Hours loci woven into prose. Roman and
+Byzantine traditions separately; where a link to a feast is calendrical or homiletic rather
+than lectionary, say so. Model: the "Liturgia" subsection of an existing late pericope.
 
-**Nawiasy edytorskie NA28** (`[ ]`, `( )`) zostają w tekście, ale pamiętaj,
-że ten font mapuje `( )` na przydechy, a `[ ]` na litery, więc werset idzie
-do API w odcinkach i nawiasy lądują poza krojem ligaturowym. To obsłużone
-w kodzie; nie obchodź tego, zmieniając dane.
+## Typography and encoding
 
-**Cudzysłowy.** Otwierający to `„` (U+201E), zamykający to **zwykły ASCII `"`**
-(U+0022) — nie `”`. W korpusie: `„` 4986×, `"` 4986×, `”` 0×, `’` 0×. Zachowaj
-tę równowagę; niedomknięty cudzysłów to błąd danych, którego build nie złapie.
+- **Greek in composed form (NFC).** No breathing or accent standing alone before a letter
+  (`Ἦν` U+1F2E, not `῏Ην` U+1FCF + Η): the ligature encoder (`src/rgreekl.py`) decomposes to
+  NFD and loses the base letter. Applies to `verses.items[*][1]`, `blocks[*].greek`,
+  `units[*][0]`. Standalone `᾽`/`᾿` as elision mark (`δ᾽`) is fine. Editorial brackets stay in the text.
+- **Quotes.** Opening `„` (U+201E), closing plain ASCII `"` (U+0022), never `”` or `’`.
+  Unbalanced quotes are data errors the build does not catch.
+- **Dashes.** Em dash `—` for parentheticals; en dash `–` in ranges (`w. 6–8`, `J 1,1–14`).
+  No hyphen between digits (except ISO dates).
+- **Quotations are inviolable.** A `„…"` passage longer than a few words is a verse, a
+  liturgical formula or a Father's sentence: copy it word for word, including capitalisation.
+- **File format.** `json.dumps(obj, ensure_ascii=False, indent=1)` plus a trailing newline.
+  Any other formatting makes the diff cover the whole file.
 
-**Pauzy.** Em-pauza `—` dla wtrąceń (11 909 w korpusie), półpauza `–`
-w zakresach (3954). Dywiz ze spacjami: 0 wystąpień — nie wprowadzaj go.
-Jedyne dywizy między cyframi to daty ISO w notach rewizji.
-
-**Przytoczenia są nienaruszalne.** Fragment w `„…"` dłuższy niż kilka słów to
-przytoczony werset, formuła liturgiczna albo zdanie Ojca. Przepisuj go co do
-słowa, razem z wielkością liter — zmiana `„na trzeci dzień…"` na
-`„Na trzeci dzień…"` przy przebudowie zdania jest już przekłamaniem źródła.
-
-**Zapis plików danych.** `json.dumps(obj, ensure_ascii=False, indent=1)` —
-dokładnie to formatowanie, inaczej diff obejmie cały plik zamiast zmienionego
-łańcucha. `data/lazarz.json` i `data/pilat.json` nie mają kończącej nowej linii;
-zachowaj ten stan.
-
-## Krok 3: budowa i kontrola
+## Build and checks
 
 ```bash
-make build                                            # baza od zera z data/*.json
-python3 tools/export_pericope.py <id> /tmp/kontrola.md   # obejrzyj swoją perykopę
-make export                                           # regeneracja egzegeza_jan1.md
+make db                          # database from scratch from data/
+make markdown PID=<n> OUT=/tmp/check.md   # inspect one pericope
+make check                       # compile sources, lint data conventions
+make markdown                    # all pericopes -> build/exegesis.md
 ```
 
-Walidatora nie ma. Build łapie jedno: rozjazd etykiet bloków kończy się
-`KeyError` (`patristic`, `refs` z kotwicą `unit`, `theme_links` z kotwicą
-`block` muszą cytować `label` **znak w znak**, z półpauzą). Resztę sprawdź
-grepem — półpauza w zakresach i polskie cudzysłowy:
+`make check` lints the conventions above (dashes in ranges, quotes, uncomposed Greek);
+run it before committing. If `make db` passes and the export looks like the benchmark, commit.
 
-```bash
-python3 -c "
-import json,glob,re
-for f in glob.glob('data/*.json'):
-    t = open(f, encoding='utf-8').read()
-    for m in re.finditer(r'(?<=\d)-(?=\d)', t):
-        print(f, repr(t[m.start()-18:m.end()+10]))" | grep -v '20[0-9][0-9]-'
-```
+## Quality criteria
 
-Sprawdź też zapis greki i cudzysłowy. W surowym JSON-ie cudzysłów zamykający
-stoi jako `\\"`, więc liczy się jego, nie goły znak:
+**I (philology).** Each block has source text and a working translation. Units cover the
+phrases that carry weight (not every word): grammar (tense, mood, article, case), semantics,
+Semitic background - not just "the message".
+**II (context).** Concrete: realia, customs, archaeology, Second Temple Judaism, targums,
+Qumran. No generalities about "those times".
+**III (theology).** Real Thomistic metaphysics (act/potency, essence/existence, causality,
+participation, grace/nature), not pious remarks with a Latin insert. Latin terms always glossed.
+**IV (human author)** asks about literary and redactional design; **V (divine author)** about
+meaning for the Church and the reader today - no preaching, no second person plural.
+**VI (references).** At least 6-8 references, each with a relation and a note saying what the
+link is. Typology names the figure and the fulfilment.
+**VII (reception).** History of dogma (if the pericope weighed in disputes), lectionary,
+iconography, spirituality; concrete dates and names.
+**Catena.** 3-4 voices with different emphases, each attached to the block it really concerns.
+**Apparatus.** Textual notes only where the critical edition records a real problem. Invent no variants.
+The "Nota warsztatowa" is not worth investment: web and PDF filter it out; it reaches only Markdown export.
 
-```bash
-python3 - <<'PY'
-import glob, re
-for f in sorted(glob.glob('data/*.json')):
-    t = open(f, encoding='utf-8').read()
-    for m in re.finditer(r'[\u1FBD\u1FBF\u1FCF](?=[^\W\d_])', t):
-        print('greka niezlozona:', f, repr(t[m.start()-20:m.end()+12]))
-    otw, zam = t.count('\u201e'), t.count(r'\"')
-    if otw != zam:
-        print('cudzyslowy niezbilansowane:', f, otw, '->', zam)
-    for z, n in (('\u201d', 'obcy cudzyslow \u201d'), ('\u2019', 'obcy apostrof \u2019')):
-        if z in t:
-            print(n + ':', f)
-PY
-```
+## Patristic honesty
 
-## Kryteria jakości — sprawdź przed commitem
+Patristic content is written from memory, not from reading the sources.
 
-**Sekcja I.** Każdy blok ma grekę NA28 i przekład roboczy. Jednostki
-analizy pokrywają frazy niosące ciężar teologiczny — nie każde słowo,
-lecz każde ważne. Analiza mówi o gramatyce (czasy, tryby, rodzajniki,
-przypadki), semantyce i tle semickim, nie tylko o „przesłaniu".
+1. Paraphrase the Father's thought; quote verbatim only when sure of the wording.
+2. Give the *locus* by standard numbering but treat it as a hint to verify.
+3. Invent no works or homily numbers. An author without locus beats a made-up signature.
+4. Watch attributions (pseudonymous works under famous names); name a doubtful work as such.
+5. Do not add a Father just for the count of voices; if nobody commented on the pericope separately, say so in the note.
+6. **Always** end the work summary by reminding that loci and details need checking against
+   sources (Źródła Myśli Teologicznej, PSP, Migne) before publication. Same for dates of
+   councils, manuscript variants and liturgical details.
 
-**Sekcja II.** Konkret historyczny: realia, zwyczaje, archeologia,
-judaizm Drugiej Świątyni, targumy, Qumran. Nie ogólniki o „ówczesnych
-czasach".
+## Editorial standard (Polish prose)
 
-**Sekcja III.** Realna metafizyka Tomasza, nie pobożne uwagi z łacińską
-wstawką: akt i możność, istota i istnienie, przyczynowość, uczestnictwo,
-łaska i natura. Terminy łacińskie zawsze z tłumaczeniem.
+Detailed rules: `humanizer-pl` skill. What a pass over the whole book teaches and a single
+pericope does not show:
 
-**Sekcja IV** pyta o zamysł literacki i redakcyjny (kompozycja, klamry,
-polemika środowiskowa). **Sekcja V** o sens dla Kościoła i czytelnika
-dzisiaj — bez kaznodziejstwa, bez drugiej osoby liczby mnogiej.
+- **A template repeated across pericopes is the worst offender.** A closing section opened
+  by the same sentence in 22 pericopes is the main sign of a machine. Vary fixed openings.
+- **The same aphorism must not stand in three sections.** Keep one, where it belongs.
+- **Do not announce that you will get to the point - get to it** ("Warto zauważyć, że…",
+  colons announcing one's own category).
+- **"Not X but Y"** stays where it corrects a wrong belief; not as rhythm in every paragraph.
+- **Repeating the key verse** in intro, structure and conclusion is a deliberate frame.
+- After a later edit, protect: non-Latin expressions, quotations, italics (Latin, work titles),
+  sigla, numbers. Edited text must be **shorter**, not longer.
 
-**Sekcja VI.** Minimum 6–8 odniesień, każde z określoną relacją i uwagą
-wyjaśniającą, na czym polega związek. Typologia wymaga wskazania figury
-i wypełnienia.
+## Do not
 
-**Sekcja VII.** Historia dogmatu (jeśli perykopa ważyła w sporach),
-lekcjonarz, ikonografia, duchowość. Konkretne daty i nazwy. Podsekcja
-liturgiczna jest jedynym miejscem recepcji liturgicznej w całej bazie, więc
-musi nieść konkret: ryt, okazję i siglum lekcjonarza, a przy obu tradycjach
-— rzymską i bizantyjską osobno. Gdzie Wschód czyta perykopę inaczej niż
-Zachód, powiedz to wprost; gdzie związek ze świętem jest kalendarzowy albo
-kaznodziejski, a nie lekcjonarzowy, też to powiedz — przemilczenie tej
-różnicy było źródłem jedynego błędu faktograficznego, jaki ta baza miała
-w liturgii.
+- Set status `complete`.
+- Edit anything in `build/`; only `data/*.json`, then `make db`.
+- Change the schema without need; if a new data layer does not fit, ask first.
+- Restore a `liturgical_use` table or a `liturgy` key.
+- Duplicate lexemes or themes.
+- Quote or paraphrase copyrighted Polish translations.
+- Run a local model over the corpus "to improve style": tried once, it flattened the author's
+  diction, bloated the text by 6% and invented Greek in lexemes.
 
-**Katena.** 3–4 głosy, każdy z innym akcentem — nie trzy warianty tej
-samej myśli. Przypisz do bloku, którego realnie dotyczy.
+## Closing report
 
-**Aparat.** Noty tekstualne tylko tam, gdzie NA28 notuje realny problem.
-Nie wymyślaj wariantów.
-
-## Standard redakcyjny: wzorce pisania AI
-
-Procedura stoi w `humanizer.md`; tu jest to, co wyszło z przebiegu po całej
-Ewangelii i czego nie widać, pisząc jedną perykopę.
-
-**Najgroźniejszy jest szablon powtórzony między perykopami.** Sekcję
-zamykającą **22 perykop** otwierało to samo zdanie („Jeśli zebrać wszystko
-w jedno zdanie:"). Pojedynczo brzmi nieszkodliwie, w książce jest to główna
-oznaka maszyny. Jeśli łapiesz się na stałym otwarciu sekcji, zmień je.
-
-**Ten sam aforyzm nie może stać w trzech sekcjach.** W Kanie „najlepsze
-u Boga nie jest za nami" wracało w sekcji IV, VII i VIII w trzech wariantach,
-a sekwencja „brak — słowo — posłuszeństwo — przemiana — chwała — wiara" trzy
-razy. Zostaw jedno wystąpienie, w sekcji, do której należy.
-
-**Nie zapowiadaj, że przejdziesz do sedna — przejdź.** Wypadły: „Warto
-zauważyć, że…" i dwukropki zapowiadające własną kategorię („Epistemologia
-sceny jest precyzyjna:"). Zdanie, które mówi tylko „to, co teraz powiem, jest
-ważne", nie wnosi faktu.
-
-**Antytezę „nie X, lecz Y" zostaw tam, gdzie koryguje błędne przekonanie.**
-W korpusie jest jej ponad 600 i celowo nie została przerzedzona — „Jan nie
-mówi, że Słowo stało się na początku, lecz że było" to rozstrzygnięcie
-merytoryczne. Tylko nie używaj jej jako rytmu w każdym akapicie.
-
-**Powtórzenie wersetu kluczowego jest zamierzone.** „JA JESTEM
-zmartwychwstaniem i życiem" w intro, strukturze i zakończeniu to nie wzorzec
-AI, lecz klamra. Nie ruszaj przytoczeń Pisma przy redakcji stylu.
-
-Przy redakcji po fakcie chroń bezwzględnie: wyrażenia w pismach niełacińskich,
-przytoczenia w `„…"` dłuższe niż kilka słów, kursywę (łacina i tytuły dzieł)
-oraz sigla i liczby. Tekst po redakcji ma być **krótszy**, nie dłuższy.
-
-## Czego nie robić
-
-- Nie zmieniaj schematu bazy bez wyraźnej potrzeby — jeśli nowa warstwa
-  danych nie mieści się w istniejących tabelach, najpierw zapytaj.
-- Nie nadawaj statusu `ukonczona`.
-- Nie inwestuj w sekcję „Nota warsztatowa": przeglądarka i PDF ją filtrują,
-  wchodzi tylko do eksportu Markdown.
-- Nie edytuj `data/egzegeza_jana.sqlite` — tylko `data/*.json`, potem `make build`.
-- Nie przywracaj tabeli `liturgical_use` ani klucza `liturgy` w bundle'u.
-- Nie dubluj leksemów ani motywów, które już są w bazie — sprawdź
-  `SELECT lemma FROM lexeme` i `SELECT name FROM theme` przed dopisaniem.
-- Nie parafrazuj polskich przekładów objętych prawem autorskim.
-- Nie dokładaj greki z samodzielnym przydechem przed literą (`῏Ην`) — enkoder
-  ligatur gubi literę bazową. Pisz formę złożoną (`Ἦν`).
-- Nie otwieraj sekcji zamykającej stałą formułą i nie powtarzaj tej samej
-  puenty w kilku sekcjach.
-- Nie puszczaj lokalnego modelu po korpusie „dla poprawy stylu". Próbowano
-  tego w październiku 2026: przebieg spłaszczał autorską dykcję
-  (`licytuje się z Barabaszem o poklask` → `konkuruje o popularność`),
-  rozdymał tekst o 6%, podnosił liczbę oznak AI i w leksemach **wymyślał
-  grekę** (`οὗτος` → `ὃς οὗτος`). Narzędzie zostało usunięte z repozytorium.
-
-## Na koniec
-
-W podsumowaniu podaj: co powstało (liczby: bloki, jednostki, odniesienia,
-katena), oś interpretacyjną perykopy, nowe motywy i leksemy — oraz
-przypomnienie o weryfikacji loci patrystycznych przy źródłach.
+State what was created (numbers: blocks, units, references, catena voices), the interpretive
+axis, new themes and lexemes - and the reminder to verify patristic loci against sources.

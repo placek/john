@@ -1,16 +1,14 @@
-#!/usr/bin/env nix-shell
-#! nix-shell -i python3 -p python3
-"""Encode Greek text for the RGreekL font, the same way index.html does.
+"""Encode Greek text for the RGreekL font, the same way web/index.html does.
 
 Reads text on stdin, writes the encoded text on stdout:
 
-    echo 'Ἐν ἀρχῇ ἦν ὁ λόγος' | ./rgreekl.py
-    ./rgreekl.py < na28-john.txt > john.rgreekl.txt
+    echo 'Ἐν ἀρχῇ ἦν ὁ λόγος' | python3 src/rgreekl.py
+    python3 src/rgreekl.py < text.txt > text.rgreekl.txt
 
 The output is ordinary characters from the font's Latin ranges, so it only looks
 like Greek once the RGreekL font is applied to it.
 
-This is a port of the engine between the /*ENGINE*/ markers in index.html and is
+This is a port of the engine between the /*ENGINE*/ markers in web/index.html and is
 kept deliberately faithful to it, function for function, so that both produce
 byte-identical output for the same settings. The ligature table below was lifted
 from the ENTRIES constant there.
@@ -295,7 +293,7 @@ def key_enabled(key, S):
 
 def hash32(s):
     """FNV-1a plus an avalanche step. Must stay bit-identical to the hash32 in
-    index.html so both pick the same drawings for the same seed."""
+    web/index.html so both pick the same drawings for the same seed."""
     h = 2166136261
     for ch in s:
         h ^= ord(ch)
@@ -330,7 +328,7 @@ def build_ligs(S):
             if len(pool) > 1:
                 lig["variants"] = pool
         by.setdefault(info["clusters"][0].b, []).append(lig)
-    # index.html scans every candidate and keeps the first with the highest
+    # web/index.html scans every candidate and keeps the first with the highest
     # (length, specificity); sorting stably by that and taking the first match
     # picks the same ligature while letting us stop at the first hit.
     for cands in by.values():
