@@ -51,7 +51,7 @@ PREAMBULA = r"""// PLIK GENEROWANY — python3 tools/export_czytaj_typst.py. Nie
 // widziałby miejsca łamania wiersza)
 #let sl(col, gruby, body) = box(text(fill: col, stroke: if gruby { 0.28pt + col } else { none }, body))
 // numery: jeden prosty krój bezszeryfowy, cyfry lustrzane (lining) i tabelaryczne, bez pogrubień
-#let kn = ("Liberation Sans", "DejaVu Sans", "Arial")
+#let kn = ("Liberation Sans", "DejaVu Sans")
 #let cyfry(rozm, base, n) = text(font: kn, size: rozm, fill: zloto, baseline: base, weight: "regular",
   features: ("lnum", "tnum"), str(n))
 #let sg(z) = text(size: 0.78em, fill: zloto, baseline: -0.12em, z)
@@ -61,8 +61,8 @@ PREAMBULA = r"""// PLIK GENEROWANY — python3 tools/export_czytaj_typst.py. Nie
 // znacznik wersetu (początek lub koniec) — niewidoczny; z niego składa się adres na górze strony
 #let vm(c, v, t) = [#metadata((c, v, t)) <vs>]
 #let adres(a, b) = {
-  let (c1, v1) = a
-  let (c2, v2) = b
+  let (c1, v1, ..) = a
+  let (c2, v2, ..) = b
   if c1 == c2 and v1 == v2 { [J #c1,#v1] }
   else if c1 == c2 { [J #c1,#v1–#v2] }
   else { [J #c1,#v1 – #c2,#v2] }
