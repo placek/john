@@ -48,7 +48,7 @@ PREAMBLE = r"""// GENERATED FILE — python3 src/export_reader_typst.py. Do not 
 // would see line-break opportunities)
 #let wd(col, bold, body) = box(text(fill: col, stroke: if bold { 0.28pt + col } else { none }, body))
 // numbers: one plain sans-serif face, lining and tabular figures, no bold
-#let numfont = ("Liberation Sans", "DejaVu Sans", "Arial")
+#let numfont = ("Liberation Sans", "DejaVu Sans")
 #let figures(size, base, n) = text(font: numfont, size: size, fill: gold, baseline: base, weight: "regular",
   features: ("lnum", "tnum"), str(n))
 #let sign(z) = text(size: 0.78em, fill: gold, baseline: -0.12em, z)
