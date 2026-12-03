@@ -1,117 +1,94 @@
-# Egzegeza Ewangelii Jana — build & serve
-#
-#   make            # zbuduj bazę (jeśli brak) i uruchom serwer
-#   make build      # (prze)buduj bazę SQLite od zera z data/*.json
-#   make serve      # uruchom serwer webowy (browser/: index.html + API)
-#   make export     # wyeksportuj wszystkie perykopy do Markdown
-#   make export PID=4 [OUT=baranek.md]   # jedną perykopę
-#   make site       # statyczna wersja przeglądarki (site/) — np. GitHub Pages
-#   make typst      # reprezentacja Typst (egzegeza.typ)
-#   make pdf        # złóż PDF (egzegeza.pdf) — wymaga typst
-#   make epub       # złóż ePUB (egzegeza.epub) — wymaga pandoc
-#   make czytaj     # tekst do czytania: ewangelia-jana.pdf (typst) i ewangelia-jana.epub
-#   make clean      # usuń wygenerowaną bazę, site/, eksport Typst i ePUB
-#
-# Układ repozytorium:
-#   data/     — źródła: schema.sql + *.json (oraz generowana baza)
-#   tools/    — narzędzia: egzegeza_jana_build.py, export_pericope.py
-#   browser/  — przeglądarka: app.py (backend) + index.html
-#
-# Wymaga tylko python3 (biblioteka standardowa) — patrz shell.nix.
+# Single entry point. Every target runs inside the nix-shell from shell.nix:
+# `make <target>` re-invokes itself under `nix-shell --run`, so nothing else
+# needs to be installed. Run `make help` for the target list.
 
-PYTHON ?= python3
-TYPST  ?= typst
-DB      = data/egzegeza_jana.sqlite
-TYP     = egzegeza.typ
-PDF     = egzegeza.pdf
-PANDOC ?= pandoc
-EPUB    = egzegeza.epub
-EPUB_MD = egzegeza_jan1.md
-CZYTAJ_TYP  = ewangelia.typ
-CZYTAJ_PDF  = ewangelia-jana.pdf
-CZYTAJ_EPUB = ewangelia-jana.epub
-SOURCES = tools/egzegeza_jana_build.py data/schema.sql \
-          data/prolog.json data/continuation.json data/kana.json \
-          data/swiatynia.json data/nikodem.json data/oblubieniec.json \
-          data/samarytanka.json data/dworzanin.json data/betesda.json \
-          data/mowa.json data/chleb.json data/eucharystia.json \
-          data/bracia.json data/swieto.json data/woda.json data/adultera.json \
-          data/swiatlosc.json data/abraham.json data/niewidomy.json data/pasterz.json data/poswiecenie.json data/lazarz.json data/kajfasz.json data/namaszczenie.json data/wjazd.json data/ziarno.json data/bilans.json data/umycie.json data/zdrada.json data/mieszkania.json data/paraklet.json data/krzew.json data/nienawisc.json data/duch.json data/radosc.json data/modlitwa.json data/pojmanie.json data/pilat.json data/golgota.json data/zmartwychwstanie.json data/epilog.json
-BUILD   = tools/egzegeza_jana_build.py
-APP     = browser/app.py
-EXPORT  = tools/export_pericope.py
-PORT    ?= 8007
-PID     ?= all
-OUT     ?=
+ifndef IN_NIX_SHELL
+GOALS := $(or $(MAKECMDGOALS),help)
+.PHONY: $(GOALS)
+$(GOALS):
+	@nix-shell --run '$(MAKE) --no-print-directory $(MAKECMDGOALS)'
+else
 
-.PHONY: all serve build rebuild export site typst pdf epub czytaj czytaj-pdf czytaj-epub clean
+PY    := python3
+BOOK  := $(PY) src/book.py
+SLUG  := $(shell $(BOOK) SLUG)
+PORT  ?= $(shell $(BOOK) PORT)
+PID   ?= all
+OUT   ?=
 
-## zbuduj bazę (jeśli brak) i wystaw stronę z backendem
-all: serve
+B     := build
+DB    := $(B)/exegesis.sqlite
+FONTS := $(wildcard assets/fonts/*.ttf)
+DATA  := $(wildcard data/pericopes/*.json) data/introduction.json data/schema.sql book.toml
 
-## uruchom serwer — serwuje index.html oraz /api/* na http://localhost:$(PORT)
-serve: $(DB)
-	PORT=$(PORT) $(PYTHON) $(APP)
+.DEFAULT_GOAL := help
+.PHONY: help db serve markdown pdf epub reader-pdf reader-epub site spans text check list clean
 
-## zbuduj bazę SQLite tylko gdy brak lub gdy zmieniły się źródła
-$(DB): $(SOURCES)
-	$(PYTHON) $(BUILD)
+help: ## list targets
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t14
 
-## wymuś przebudowę bazy od zera
-build: $(SOURCES)
-	$(PYTHON) $(BUILD)
+$(DB): $(DATA) src/build_db.py src/book.py
+	@mkdir -p $(B)
+	$(PY) src/build_db.py
 
-rebuild: clean build
+db: $(DB) ## build the exegesis database from data/ (from scratch)
 
-## eksport perykopy do Markdown; PID=all (domyślnie) lub numer, OUT=plik.md (opcjonalnie)
-export: $(DB)
-	$(PYTHON) $(EXPORT) $(PID) $(OUT)
+serve: $(DB) ## web browser at http://localhost:$(PORT)
+	PORT=$(PORT) $(PY) src/server.py
 
-## statyczna wersja przeglądarki: site/ (index.html + api/*.json) — hosting bez Pythona
-site: $(DB)
-	$(PYTHON) tools/export_site.py
+markdown: $(DB) ## export Markdown: PID=all|<n> [OUT=file.md]
+	$(PY) src/export_markdown.py $(PID) $(OUT)
 
-## reprezentacja Typst: egzegeza.typ (perykopy + motywy)
-typst: $(TYP)
+$(B)/exegesis.typ: $(DB) src/export_typst.py
+	$(PY) src/export_typst.py
 
-$(TYP): $(DB) tools/export_typst.py
-	$(PYTHON) tools/export_typst.py
+$(B)/$(SLUG)-exegesis.pdf: $(B)/exegesis.typ $(FONTS)
+	typst compile --font-path assets/fonts $< $@
 
-## złóż PDF z reprezentacji Typst (wymaga typst — patrz shell.nix)
-pdf: $(PDF)
+pdf: $(B)/$(SLUG)-exegesis.pdf ## exegesis PDF
 
-$(PDF): $(TYP) newathu.ttf rgreek.ttf
-	$(TYPST) compile --font-path . $(TYP) $(PDF)
+$(B)/$(SLUG)-exegesis.epub: $(DB) src/export_markdown.py src/epub_filter.lua
+	$(PY) src/export_markdown.py all $(B)/exegesis.md
+	pandoc $(B)/exegesis.md -f markdown -t epub3 -o $@ \
+	  --lua-filter=src/epub_filter.lua --toc --toc-depth=2 --split-level=1 \
+	  --metadata title="$$($(BOOK) EXEGESIS_NAME)" --metadata lang=pl
 
-## złóż ePUB z eksportu Markdown (wymaga pandoc — patrz shell.nix)
-## rozdział = perykopa (poziom 1); „Nota warsztatowa" wycina tools/epub_filter.lua
-epub: $(EPUB)
+epub: $(B)/$(SLUG)-exegesis.epub ## exegesis ePUB
 
-$(EPUB): $(DB) $(EXPORT) tools/epub_filter.lua
-	$(PYTHON) $(EXPORT) all $(EPUB_MD)
-	$(PANDOC) $(EPUB_MD) -f markdown -t epub3 -o $(EPUB) \
-	  --lua-filter=tools/epub_filter.lua \
-	  --toc --toc-depth=2 --split-level=1 \
-	  --metadata title="Egzegeza Ewangelii według św. Jana" \
-	  --metadata lang=pl
+$(B)/reader.typ: $(DB) src/export_reader_typst.py src/reader_blocks.py data/text.sqlite
+	$(PY) src/export_reader_typst.py
 
-## tekst Ewangelii do czytania (jak czytaj.html): PDF przez Typst i ePUB
-czytaj: czytaj-pdf czytaj-epub
+$(B)/$(SLUG)-text.pdf: $(B)/reader.typ $(FONTS)
+	typst compile --font-path assets/fonts $< $@
 
-czytaj-pdf: $(CZYTAJ_PDF)
+reader-pdf: $(B)/$(SLUG)-text.pdf ## reading text PDF
 
-$(CZYTAJ_PDF): $(DB) tools/export_czytaj_typst.py tools/czytaj_blocks.py newathu.ttf rgreek.ttf
-	$(PYTHON) tools/export_czytaj_typst.py
-	$(TYPST) compile --font-path . $(CZYTAJ_TYP) $(CZYTAJ_PDF)
+$(B)/$(SLUG)-text.epub: $(DB) src/export_reader_epub.py src/reader_blocks.py data/text.sqlite $(FONTS)
+	$(PY) src/export_reader_epub.py $@
 
-czytaj-epub: $(CZYTAJ_EPUB)
+reader-epub: $(B)/$(SLUG)-text.epub ## reading text ePUB
 
-$(CZYTAJ_EPUB): $(DB) tools/export_czytaj_epub.py tools/czytaj_blocks.py
-	$(PYTHON) tools/export_czytaj_epub.py $(CZYTAJ_EPUB)
+site: $(DB) pdf epub reader-pdf reader-epub ## static site in build/site (GitHub Pages)
+	$(PY) src/export_site.py
 
-## usuń wygenerowaną bazę, stronę statyczną, eksport Typst i ePUB
-clean:
-	rm -f $(DB) egzegeza.typ egzegeza.pdf $(EPUB) $(CZYTAJ_TYP) $(CZYTAJ_PDF) $(CZYTAJ_EPUB)
-	rm -f egzegeza_jan1.md pericope_*.md
-	rm -rf site
+spans: ## refresh the formatting layer in data/text.sqlite (seed, check, lint)
+	$(PY) src/spans.py seed-red
+	$(PY) src/spans.py seed-blocks
+	$(PY) src/spans.py check
+	$(PY) src/spans.py lint
+
+text: ## rebuild data/text.sqlite from the ../na modules (see text-source skill)
+	$(PY) src/text_build.py
+
+check: $(DB) ## compile sources and lint data conventions
+	$(PY) -m compileall -q src
+	$(PY) src/lint_data.py
+
+list: $(DB) ## pericope index: id, siglum, title, status
+	@$(PY) src/export_markdown.py index
+
+clean: ## remove build/
+	rm -rf $(B)
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
+
+endif

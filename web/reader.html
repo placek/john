@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tekst do czytania</title>
+<style>
+  @font-face {
+    font-family: 'New Athena Unicode';
+    src: url('newathu.ttf') format('truetype');
+    font-display: swap;
+  }
+  /* Greek in ligatures: the RGreekL typeface (rgreek.ttf); its line box is almost twice
+     as tall as New Athena's, so the line height is fixed */
+  @font-face {
+    font-family: 'Rgreekl2';
+    src: url('rgreek.ttf') format('truetype');
+    font-display: swap;
+  }
+  /* Encoded RGreekL text is plain Latin characters (/ ) ~ - ...), so the browser sees
+     line-break opportunities in it and splits words. A word must stay in one piece. */
+  .lig { font-family: 'Rgreekl2', serif; font-feature-settings: "liga" 0; line-height: 1.05;
+    hyphens: none; -webkit-hyphens: none; word-break: keep-all; overflow-wrap: normal; }
+  .cw { white-space: nowrap; hyphens: none; -webkit-hyphens: none; }
+  [lang="grc"] { font-family: 'New Athena Unicode', 'GFS Neohellenic', serif; }
+
+  /* Solarized palette, as in the exegesis browser */
+  :root {
+    --bg: #eee8d5; --paper: #fdf6e3; --text: #073642; --muted: #657b83;
+    --rule: #ddd6c0; --accent: #cb4b16; --greek: #268bd2; --gold: #b58900;
+    --red: #dc322f; --violet: #6c71c5;
+    --size: 1.22rem;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #002b36; --paper: #073642; --text: #93a1a1; --rule: #0d3b47; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 6.5rem; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16.5px/1.7 Georgia, "Palatino Linotype", "Times New Roman", serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header.top { position: sticky; top: 0; z-index: 10; background: var(--paper);
+    border-bottom: 1px solid var(--rule); padding: .5rem 1rem .4rem; }
+  .top-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.2rem;
+    max-width: 62rem; margin: 0 auto; }
+  header h1 { margin: 0; font-size: 1.05rem; color: var(--accent); font-weight: 600; }
+  header .back { font-size: .85rem; }
+  header .download { font-size: .85rem; color: var(--muted); }
+  header .download a { margin-left: .35rem; }
+  header .download a[hidden] { display: none; }
+  header .download:not(:has(a:not([hidden]))) { display: none; }
+  .options { display: flex; flex-wrap: wrap; gap: .25rem .9rem; font: .8rem/1.4 Georgia, serif;
+    color: var(--muted); margin-left: auto; align-items: center; }
+  .options label { display: inline-flex; align-items: center; gap: .3rem; cursor: pointer; }
+  .options i { display: inline-block; width: .75rem; height: .75rem; border-radius: 2px; }
+  .options button { font: inherit; color: var(--text); background: none; cursor: pointer;
+    border: 1px solid var(--rule); border-radius: 3px; padding: 0 .45rem; }
+  nav.chapters { display: flex; flex-wrap: wrap; gap: .1rem .15rem; max-width: 62rem;
+    margin: .3rem auto 0; font-size: .78rem; }
+  nav.chapters a { padding: 0 .38rem; border-radius: 3px; color: var(--muted);
+    font-variant-numeric: tabular-nums; }
+  nav.chapters a:hover, nav.chapters a.active { background: var(--rule); color: var(--text);
+    text-decoration: none; }
+
+  main { max-width: 46rem; margin: 0 auto; padding: 1.2rem 1.1rem 5rem; }
+  .pericope { margin: 0 0 2.2rem; }
+  .pericope > h2 { margin: 2.2rem 0 .9rem; font-size: 1rem; font-weight: 600;
+    letter-spacing: .04em; text-transform: uppercase; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: .25rem; }
+  .pericope > h2 .t-pl { font-size: .85em; letter-spacing: 0; text-transform: none; font-weight: 400; }
+  .pericope > h2 .t-la + .t-pl { color: var(--muted); }
+  .pericope > h2 .t-la + .t-pl::before { content: "("; }
+  .pericope > h2 .t-la + .t-pl::after { content: ")"; }
+  /* Polish title alone (Latin hidden): no parentheses, no greying */
+  body.no-title-la .pericope > h2 .t-pl { color: inherit; }
+  body.no-title-la .pericope > h2 .t-pl::before, body.no-title-la .pericope > h2 .t-pl::after { content: none; }
+  .pericope > h2 small { margin-left: .6rem; font-size: .75rem; letter-spacing: 0;
+    text-transform: none; color: var(--muted); font-weight: 400; }
+
+  .text { font-size: var(--size); line-height: 1.95; }
+  .text p { margin: 0 0 .9rem; }
+  .cw { color: var(--greek); }
+  .cw.w-jesus { color: var(--red); }
+  .cw.w-other { color: var(--violet); }
+  .cw.w-quote { font-weight: 700; }
+  .cw.w-aside { opacity: .72; font-size: .94em; }
+  sup.vnum { font: .68rem/1 Georgia, serif; color: var(--gold); margin: 0 .2rem 0 .1rem;
+    user-select: none; font-variant-numeric: tabular-nums; }
+  .chnum { font: 700 2rem/1 Georgia, serif; color: var(--gold); margin-right: .4rem;
+    user-select: none; vertical-align: -.12em; }
+  sup.quote-ref { font: .66rem/1 Georgia, serif; color: var(--accent); margin-left: .15rem;
+    white-space: nowrap; }
+  .line { display: block; padding-left: 1.6rem; text-indent: -1.6rem; margin-left: 1.2rem;
+    line-height: 1.7; }
+  .stanza { display: block; height: .7rem; }
+  .speaker { font: 600 .66rem/1 Georgia, serif; letter-spacing: .05em; text-transform: uppercase;
+    color: var(--muted); margin-right: .35rem; white-space: nowrap; user-select: none; }
+  button.siglum { all: unset; cursor: pointer; color: var(--gold); font-size: .82em;
+    vertical-align: .12em; padding: 0 .04em; }
+  button.siglum:hover, button.siglum:focus-visible { background: color-mix(in srgb, var(--gold) 25%, transparent); }
+
+  /* layer toggles */
+  body.no-jesus .cw.w-jesus { color: var(--greek); }
+  body.no-speakers .cw.w-other { color: var(--greek); }
+  body.no-quotes .cw.w-quote { font-weight: 400; }
+  body.no-quotes sup.quote-ref { display: none; }
+  body.no-asides .cw.w-aside { opacity: 1; font-size: 1em; }
+  body.no-numbers sup.vnum, body.no-numbers .chnum { display: none; }
+  body.no-sigla button.siglum { display: none; }
+  body:not(.show-speakers) .speaker { display: none; }
+  body.no-title-la .t-la { display: none; }
+  body:not(.show-title-pl) .t-pl { display: none; }
+
+  #apparatus { position: absolute; z-index: 20; max-width: min(24rem, calc(100vw - 1.5rem));
+    background: var(--paper); border: 1px solid var(--rule); border-radius: 5px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.2); padding: .6rem .8rem; font-size: .88rem;
+    line-height: 1.5; display: none; }
+  #apparatus .ap-head { color: var(--gold); font-size: .75rem; margin-bottom: .2rem; }
+  #apparatus .ap-headr { font-family: 'New Athena Unicode', serif; color: var(--greek); }
+  #loading { text-align: center; color: var(--muted); padding: 4rem 0; }
+  footer { max-width: 46rem; margin: 0 auto; padding: 0 1.1rem 3rem; font-size: .8rem;
+    color: var(--muted); }
+
+  @media (max-width: 600px) {
+    .options { margin-left: 0; }
+    main { padding: 1rem .9rem 4rem; }
+    :root { --size: 1.12rem; }
+  }
+  @media print { header.top, #apparatus { display: none; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <h1 id="book-title"></h1>
+    <a class="back" href="index.html" id="back">← egzegeza</a>
+    <span class="download" aria-label="Pobierz tekst">pobierz:
+      <a href="#" download data-file="text_pdf" hidden>PDF</a>
+      <a href="#" download data-file="text_epub" hidden>ePUB</a>
+    </span>
+    <div class="options" role="group" aria-label="Warstwy formatowania">
+      <label><input type="checkbox" data-option="jesus" checked><i style="background:var(--red)"></i>Jezus</label>
+      <label><input type="checkbox" data-option="speakers" checked><i style="background:var(--violet)"></i>inni mówcy</label>
+      <label><input type="checkbox" data-option="quotes" checked><b>cytaty ST</b></label>
+      <label><input type="checkbox" data-option="asides" checked><span style="opacity:.72">wtrącenia</span></label>
+      <label><input type="checkbox" data-option="numbers" checked>numeracja</label>
+      <label><input type="checkbox" data-option="sigla" checked>aparat NA28</label>
+      <label><input type="checkbox" data-option="show-speakers">nazwy mówców</label>
+      <label><input type="checkbox" data-option="title-la" checked>tytuły łac.</label>
+      <label><input type="checkbox" data-option="show-title-pl">tytuły pol.</label>
+      <label id="option-lig"><input type="checkbox" data-option="ligatures" checked>ligatury</label>
+      <span><button type="button" id="smaller" aria-label="Mniejsza czcionka">A−</button>
+            <button type="button" id="larger" aria-label="Większa czcionka">A+</button></span>
+    </div>
+  </div>
+  <nav class="chapters" id="chapters" aria-label="Rozdziały"></nav>
+</header>
+<main id="content"><div id="loading">Ładowanie tekstu…</div></main>
+<footer>
+  Tekst grecki: Nestle-Aland, wyd. 28. Formatowanie (akapity, mowy, cytaty ze Starego Testamentu,
+  wiersze) to opracowanie redakcyjne wymagające sprawdzenia w wydaniu krytycznym.
+  Znaki aparatu (⸀ ⸂ ⸃ ⸄ ⸅ ⸆ °) są klikalne.
+</footer>
+<div id="apparatus" role="dialog" aria-live="polite"></div>
+
+<script>
+// Static mode (GitHub Pages): src/export_site.py adds data-static to <html>.
+const STATIC = document.documentElement.hasAttribute('data-static');
+const $ = s => document.querySelector(s);
+const esc = t => String(t ?? '').replace(/[&<>"]/g,
+  c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+// Speaker value of the words of Jesus (data, as in src/server.py JESUS_SPEAKER).
+const JESUS_SPEAKER = 'Jezus';
+
+// NA28 apparatus signs woven into the Greek text; closing signs point to the opening ones
+const SIGLA = /([°˸⸀-⸟][¹²³]?)/g;
+const PAIR = {'⸃': '⸂', '⸅': '⸄'};
+const posKey = (c, v, p) => c * 1e7 + v * 1e4 + p;         // order of anchors (as reader_blocks.position_key)
+
+let BOOK = {abbrev: '', name: ''};
+let APPARATUS = new Map();                                  // "chapter,verse,marker" -> text
+
+// RGreekL: the glyphs "mu-omicron" (ǝ, U+01DD) and Ʈ have about 0.3 / 0.24 em of empty
+// space on the right (the other glyphs less than 0.16 em, proportional to width), so a
+// visible gap appears after them inside a word (e.g. μονογενοῦς, μου). The typeface
+// must not be modified (licence), so the gap after these two glyphs is shortened. The
+// same numbers are in src/export_typst.py (RGREEKL_LOOSE) and in web/index.html.
+const LOOSE = {'ǝ': '-.26em', 'Ʈ': '-.19em'};
+const ligText = t => [...t].map((z, i, a) => (z in LOOSE && i < a.length - 1)
+  ? `<span style="margin-right:${LOOSE[z]}">${esc(z)}</span>` : esc(z)).join('');
+
+const siglumButton = (z, ch, v) => {
+  const base = z[0];
+  const key = `${ch},${v},${PAIR[base] || base}`;
+  return `<button type="button" class="siglum" data-k="${esc(key)}" aria-label="Aparat NA28 ${esc(z)}">${esc(z)}</button>`;
+};
+
+// Ligatures: the server returns a word as segments prefixed with a kind: `s` apparatus
+// sign (button, stays Unicode), `l` Greek encoded for RGreekL, `n` editorial brackets
+// outside the ligature typeface. Without segments (no engine on the server) or with the
+// option off, plain Unicode Greek is drawn.
+let LIGATURES = true;
+function wordHtml(text, segments, ch, v) {
+  if (LIGATURES && segments) {
+    return segments.map(g => {
+      const kind = g[0], t = g.slice(1);
+      if (kind === 's') return siglumButton(t, ch, v);
+      return kind === 'l' ? `<span class="lig">${ligText(t)}</span>` : esc(t);
+    }).join('');
+  }
+  return esc(text).replace(SIGLA, (m, z) => siglumButton(z, ch, v));
+}
+
+// A title in the data is "Latin (Polish translation)". Both parts go into the HTML and
+// the header toggles decide which is visible (classes t-la / t-pl).
+function titleHtml(t) {
+  const m = /^(.*?)\s+\(([^()]+)\)$/.exec(t || '');
+  if (!m) return `<span class="t-la">${esc(t)}</span>`;
+  return `<span class="t-la">${esc(m[1])}</span> <span class="t-pl">${esc(m[2])}</span>`;
+}
+
+// Builds one pericope; the block logic mirrors src/reader_blocks.py.
+function pericopeHtml(p) {
+  const spans = p.spans.map(s => ({kind: s[0], a: posKey(s[1], s[2], s[3]), b: posKey(s[4], s[5], s[6]),
+                                   speaker: s[7], ref: s[8]}));
+  const byKind = k => spans.filter(s => s.kind === k);
+  const points = k => new Set(byKind(k).map(s => s.a));
+  const paragraphs = points('paragraph'), stanzas = points('stanza');
+  const lines = byKind('line');
+  const lineStarts = new Set(lines.map(s => s.a)), lineEnds = new Set(lines.map(s => s.b));
+  const ranges = spans.filter(s => ['speech', 'quotation', 'aside'].includes(s.kind));
+  const refAfter = new Map(byKind('quotation').map(s => [s.b, s.ref]));
+  const speechStarts = new Map();                           // word -> speakers starting an utterance here
+  for (const s of byKind('speech')) speechStarts.set(s.a, (speechStarts.get(s.a) || []).concat(s.speaker));
+  for (const a of p.apparatus) APPARATUS.set(`${a[0]},${a[1]},${a[2]}`, a[3]);
+
+  let html = '<p>', inLine = false, lastVerse = null, lastChapter = null;
+  p.words.forEach(([ch, v, pos, text, segments], i) => {
+    const k = posKey(ch, v, pos);
+    if (i && paragraphs.has(k)) { html += (inLine ? '</span>' : '') + '</p><p>'; inLine = false; }
+    if (stanzas.has(k)) { html += (inLine ? '</span>' : '') + '<span class="stanza"></span>'; inLine = false; }
+    if (lineStarts.has(k) && !inLine) { html += '<span class="line">'; inLine = true; }
+    const verse = ch + ',' + v;
+    if (verse !== lastVerse) {
+      lastVerse = verse;
+      if (v === 1 && ch !== lastChapter) {
+        lastChapter = ch;
+        html += `<span class="chnum" id="r${ch}">${ch}</span>`;
+      } else html += `<sup class="vnum">${v}</sup>`;
+    }
+    if (speechStarts.has(k)) html += `<span class="speaker">${esc([...new Set(speechStarts.get(k))].join(' / '))}:</span>`;
+    const active = ranges.filter(s => k >= s.a && k <= s.b);
+    const speakers = active.filter(s => s.kind === 'speech').map(s => s.speaker);
+    const c = ['cw'];
+    if (speakers.includes(JESUS_SPEAKER) && speakers.every(m => m === JESUS_SPEAKER)) c.push('w-jesus');
+    else if (speakers.length) c.push('w-other');
+    if (active.some(s => s.kind === 'quotation')) c.push('w-quote');
+    if (active.some(s => s.kind === 'aside')) c.push('w-aside');
+    const tip = [...new Set(speakers.concat(active.filter(s => s.kind === 'quotation').map(s => s.ref)))]
+      .filter(Boolean).join(' · ');
+    html += `<span class="${c.join(' ')}" lang="grc"${tip ? ` title="${esc(tip)}"` : ''}>${wordHtml(text, segments, ch, v)}</span>`;
+    if (refAfter.has(k)) html += `<sup class="quote-ref">${esc(refAfter.get(k))}</sup>`;
+    if (lineEnds.has(k) && inLine) { html += '</span>'; inLine = false; } else html += ' ';
+  });
+  html += (inLine ? '</span>' : '') + '</p>';
+  return `<section class="pericope" id="p${p.id}">
+    <h2>${titleHtml(p.title)}<small>${esc(p.siglum)}</small></h2>
+    <div class="text">${html}</div></section>`;
+}
+
+// ---- options (remembered, but the page works without localStorage too) ----
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem('reader') || '{}'); } catch (e) {}
+const save = () => { try { localStorage.setItem('reader', JSON.stringify(saved)); } catch (e) {} };
+
+let DATA = null;
+function render() {
+  const ratio = scrollY / Math.max(1, document.documentElement.scrollHeight);
+  APPARATUS = new Map();
+  $('#content').innerHTML = DATA.map(pericopeHtml).join('');
+  if (DATA) scrollTo(0, ratio * document.documentElement.scrollHeight);
+}
+function applyOption(name, on) {
+  if (name === 'ligatures') {
+    const changed = LIGATURES !== on;
+    LIGATURES = on;
+    if (changed && DATA) render();
+    return;
+  }
+  // "show-…" options are off by default (class when checked), the rest on by default
+  // (class no-… when unchecked)
+  const show = name.startsWith('show-');
+  document.body.classList.toggle(show ? name : 'no-' + name, show ? on : !on);
+}
+document.querySelectorAll('[data-option]').forEach(el => {
+  const n = el.dataset.option;
+  if (n in saved) el.checked = saved[n];
+  applyOption(n, el.checked);
+  el.onchange = () => { saved[n] = el.checked; applyOption(n, el.checked); save(); };
+});
+let size = saved.size || 1.22;
+const setSize = d => {
+  size = Math.min(1.9, Math.max(.95, size + d));
+  document.documentElement.style.setProperty('--size', size + 'rem');
+  saved.size = size; save();
+};
+setSize(0);
+$('#larger').onclick = () => setSize(.08);
+$('#smaller').onclick = () => setSize(-.08);
+
+// ---- apparatus: popup at the clicked sign ----
+const popup = $('#apparatus');
+document.addEventListener('click', e => {
+  const b = e.target.closest('button.siglum');
+  if (!b) { if (!e.target.closest('#apparatus')) popup.style.display = 'none'; return; }
+  const text = APPARATUS.get(b.dataset.k);
+  const [ch, v] = b.dataset.k.split(',');
+  popup.innerHTML = `<div class="ap-head">${esc(BOOK.abbrev)} ${esc(ch)},${esc(v)} · ${esc(b.textContent)}</div>${
+    text ? text : 'Brak noty aparatu w bazie dla tego znaku.'}`;
+  popup.style.display = 'block';
+  const r = b.getBoundingClientRect();
+  popup.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + innerWidth - popup.offsetWidth - 8)) + 'px';
+  popup.style.top = (window.scrollY + r.bottom + 6) + 'px';
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') popup.style.display = 'none'; });
+
+// ---- downloads: links appear only when the file exists (e.g. the PDF was built) ----
+function setupDownloads(downloads) {
+  document.querySelectorAll('a[data-file]').forEach(a => {
+    const name = downloads[a.dataset.file];
+    if (!name) return;
+    a.href = name;
+    fetch(name, {method: 'HEAD'})
+      .then(r => { a.hidden = !r.ok; })
+      .catch(() => { a.hidden = true; });
+  });
+}
+
+// ---- start ----
+(async () => {
+  if (!STATIC) $('#back').href = '/';
+  try {
+    const [rb, rr] = await Promise.all([
+      fetch(STATIC ? 'api/book.json' : '/api/book'),
+      fetch(STATIC ? 'api/reading.json' : '/api/reading')]);
+    if (!rb.ok || !rr.ok) throw new Error(rb.status + '/' + rr.status);
+    BOOK = await rb.json();
+    DATA = await rr.json();
+    $('#book-title').textContent = BOOK.name;
+    document.title = BOOK.name + ' — tekst do czytania';
+    setupDownloads(BOOK.downloads || {});
+    // without segments (server without RGreekL) the ligature toggle would do nothing
+    if (!DATA.some(p => p.words.some(w => w[4]))) $('#option-lig').style.display = 'none';
+    $('#content').innerHTML = DATA.map(pericopeHtml).join('');
+    const chapters = [...document.querySelectorAll('.chnum')].map(e => e.id.slice(1));
+    $('#chapters').innerHTML = chapters.map(n => `<a href="#r${n}" data-r="${n}">${n}</a>`).join('');
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    // highlight the current chapter in the navigation
+    const links = new Map([...document.querySelectorAll('#chapters a')].map(a => [a.dataset.r, a]));
+    const obs = new IntersectionObserver(entries => {
+      for (const en of entries) if (en.isIntersecting) {
+        links.forEach(a => a.classList.remove('active'));
+        links.get(en.target.id.slice(1))?.classList.add('active');
+      }
+    }, {rootMargin: '-110px 0px -75% 0px'});
+    document.querySelectorAll('.chnum').forEach(e => obs.observe(e));
+  } catch (e) {
+    $('#content').innerHTML = '<div id="loading">Nie udało się wczytać tekstu.</div>';
+  }
+})();
+</script>
+</body>
+</html>
