@@ -1,8 +1,10 @@
 # Egzegeza Ewangelii Jana — build & serve
 #
-#   make            # zbuduj bazę (jeśli brak) i uruchom serwer
+#   make            # lista celów (help)
+#   make all        # zbuduj bazę (jeśli brak) i uruchom serwer
 #   make build      # (prze)buduj bazę SQLite od zera z data/*.json
 #   make serve      # uruchom serwer webowy (browser/: index.html + API)
+#   make check      # bramka „done": build od zera + dymik eksportu
 #   make export     # wyeksportuj wszystkie perykopy do Markdown
 #   make export PID=4 [OUT=baranek.md]   # jedną perykopę
 #   make site       # statyczna wersja przeglądarki (site/) — np. GitHub Pages
@@ -23,6 +25,7 @@ DB      = data/egzegeza_jana.sqlite
 TYP     = egzegeza.typ
 PDF     = egzegeza.pdf
 SOURCES = tools/egzegeza_jana_build.py data/schema.sql \
+          data/wprowadzenie.json \
           data/prolog.json data/continuation.json data/kana.json \
           data/swiatynia.json data/nikodem.json data/oblubieniec.json \
           data/samarytanka.json data/dworzanin.json data/betesda.json \
@@ -36,7 +39,13 @@ PORT    ?= 8007
 PID     ?= all
 OUT     ?=
 
-.PHONY: all serve build rebuild export site typst pdf clean
+.DEFAULT_GOAL := help
+
+.PHONY: all serve build rebuild export site typst pdf clean check help
+
+## pokaż listę celów z opisami (domyślny cel — `make`)
+help:
+	@awk '/^## /{d = substr($$0, 4); n = 1} /^[a-z0-9_]+:/ && n {printf "  %-12s %s\n", $$1, d; n = 0}' $(MAKEFILE_LIST)
 
 ## zbuduj bazę (jeśli brak) i wystaw stronę z backendem
 all: serve
@@ -54,6 +63,10 @@ build: $(SOURCES)
 	$(PYTHON) $(BUILD)
 
 rebuild: clean build
+
+## bramka „done": build od zera + dymik eksportu (perykopa 4 -> /dev/null)
+check: build
+	$(PYTHON) $(EXPORT) 4 /dev/null
 
 ## eksport perykopy do Markdown; PID=all (domyślnie) lub numer, OUT=plik.md (opcjonalnie)
 export: $(DB)
