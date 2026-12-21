@@ -13,14 +13,11 @@ nie istnieje jeszcze — pozycje poniżej są luźne.
 - (brak)
 
 ## Następne
-- Wiring graft: `AGENTS.md` i `.mcp.json` nie istnieją (karta grafta w `graft/`
-  jest zbudowana, ale brak bloku instrukcji agenta).
-- Blok wskazujący do `docs/` w `CLAUDE.md` i `AGENTS.md` (oczekuje na zgodę).
-- Makefile: cel `check` (bramka `verify`), cel `help` jako domyślny,
-  `data/wprowadzenie.json` w `SOURCES` (bez tego edycja Wprowadzenia nie
-  przebudowuje bazy w `serve`/`export`/`site`).
-- `README.md`: port `make serve` zapisany jako 8000, w Makefile 8007
-  (poprawka w toku dokumentacji).
+- Wiring graft: `.mcp.json` nie istnieje (karta grafta w `graft/` jest
+  zbudowana; `AGENTS.md` z blokiem instrukcji istnieje od 2026-12-21).
+- `CLAUDE.md` bez bloku wskazującego do `docs/` — decyzja 2026-12-21:
+  blok ma być tylko w `AGENTS.md`.
+- `.envrc` bez komentarza „co zrobić raz” (`direnv allow`) — kosmetyka.
 
 ## Zablokowane
 - (brak)
