@@ -272,7 +272,7 @@ Eksport pojedynczej perykopy: `make export PID=4` (lub
 ## Aplikacja webowa
 
 ```bash
-make serve              # startuje na http://localhost:8000
+make serve              # startuje na http://localhost:8007
 make serve PORT=9000    # inny port
 # równoważnie: PORT=9000 python3 browser/app.py
 ```
@@ -280,7 +280,8 @@ make serve PORT=9000    # inny port
 Bez zależności zewnętrznych — tylko biblioteka standardowa Pythona; baza
 otwierana w trybie tylko do odczytu (`mode=ro`), więc przeglądanie nie może
 uszkodzić danych. Zatrzymanie: Ctrl+C. Port ustawia zmienna `PORT`
-(domyślnie 8000). Jeśli baza nie istnieje, uruchom najpierw `make build`.
+(domyślnie 8007 w Makefile; `python3 browser/app.py` bez make: 8000).
+Jeśli baza nie istnieje, uruchom najpierw `make build`.
 
 **Co jest w interfejsie**
 
