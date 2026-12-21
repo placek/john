@@ -111,12 +111,14 @@ $(EPUB): $(DB) $(EXPORT) tools/epub_filter.lua
 ## tekst Ewangelii do czytania (jak czytaj.html): PDF przez Typst i ePUB
 czytaj: czytaj-pdf czytaj-epub
 
+## PDF tekstu do czytania (ewangelia-jana.pdf)
 czytaj-pdf: $(CZYTAJ_PDF)
 
 $(CZYTAJ_PDF): $(DB) tools/export_czytaj_typst.py tools/czytaj_blocks.py newathu.ttf rgreek.ttf
 	$(PYTHON) tools/export_czytaj_typst.py
 	$(TYPST) compile --font-path . $(CZYTAJ_TYP) $(CZYTAJ_PDF)
 
+## ePUB tekstu do czytania (ewangelia-jana.epub)
 czytaj-epub: $(CZYTAJ_EPUB)
 
 $(CZYTAJ_EPUB): $(DB) tools/export_czytaj_epub.py tools/czytaj_blocks.py
