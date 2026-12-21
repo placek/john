@@ -14,6 +14,7 @@ te same funkcje, którymi odpowiada serwer — każdy endpoint zamienia się w p
     /api/pericope?id=N    → api/pericope-N.json
     /api/lexicon          → api/lexicon.json
     /api/themes           → api/themes.json
+    /api/czytanie         → api/czytanie.json (strona czytaj.html)
     /api/search?q=…       → api/szukaj.json (indeks; filtrowanie robi przeglądarka)
 
 index.html jest kopiowany z atrybutem data-static na <html> — frontend sam
@@ -78,6 +79,7 @@ def main():
     zapisz(API / "lexicon.json", app.api_lexicon())
     zapisz(API / "themes.json", app.api_themes())
     zapisz(API / "szukaj.json", indeks_szukania())
+    zapisz(API / "czytanie.json", app.api_czytanie())
 
     html = (ROOT / "browser" / "index.html").read_text(encoding="utf-8")
     znacznik = '<html lang="pl">'
@@ -85,6 +87,12 @@ def main():
         raise SystemExit("Nie znaleziono znacznika <html lang=\"pl\"> w browser/index.html")
     (SITE / "index.html").write_text(
         html.replace(znacznik, '<html lang="pl" data-static>', 1), encoding="utf-8")
+    # osobna podstrona do czytania ciągłego tekstu z formatowaniem (spans)
+    czytaj = (ROOT / "browser" / "czytaj.html").read_text(encoding="utf-8")
+    if znacznik not in czytaj:
+        raise SystemExit("Nie znaleziono znacznika <html lang=\"pl\"> w browser/czytaj.html")
+    (SITE / "czytaj.html").write_text(
+        czytaj.replace(znacznik, '<html lang="pl" data-static>', 1), encoding="utf-8")
     # GitHub Pages: wyłącz Jekylla, żeby nie przetwarzał plików
     (SITE / ".nojekyll").write_text("", encoding="utf-8")
 
@@ -92,6 +100,17 @@ def main():
     pdf = ROOT / "egzegeza.pdf"
     if pdf.exists():
         shutil.copy(pdf, SITE / "egzegeza.pdf")
+
+    # wydania tekstu do czytania (make czytaj) — do pobrania ze strony czytaj.html
+    for nazwa in ("ewangelia-jana.pdf", "ewangelia-jana.epub"):
+        plik = ROOT / nazwa
+        if plik.exists():
+            shutil.copy(plik, SITE / nazwa)
+
+    # ePUB (jeśli złożony: make epub) — do pobrania z nagłówka strony
+    epub = ROOT / "egzegeza.epub"
+    if epub.exists():
+        shutil.copy(epub, SITE / "egzegeza.epub")
 
     # kroje greckie używane przez @font-face w index.html: New Athena Unicode
     # z korzenia repo i RGreekL (ligatury w tekście perykopy) z ../rgreekl.
